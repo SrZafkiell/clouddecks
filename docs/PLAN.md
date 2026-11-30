@@ -216,9 +216,9 @@ when a week holds more than its planned hours or when the tables are behind.
 | M01-A Running window | 4 | 3.5 | 2026-11-30 | 2026-12-20 |
 | M01-B Settings and logs | 3 | 2 | 2026-12-14 | 2026-12-20 |
 | M01-C Test harness | 2 | 2 | 2026-12-14 | 2026-12-20 |
-| **M02 Deck files** | 7 | 5.5 | 2026-11-30 | 2026-12-20 |
+| **M02 Deck files** | 8 | 6 | 2026-11-30 | 2026-12-20 |
 | M02-A Deck file format | 3 | 2.5 | 2026-11-30 | 2026-12-20 |
-| M02-B Adding a deck file | 4 | 3 | 2026-11-30 | 2026-12-20 |
+| M02-B Adding a deck file | 5 | 3.5 | 2026-11-30 | 2026-12-20 |
 | **M03 AWS sign-in** | 7 | 10.5 | 2026-11-30 | 2026-12-27 |
 | M03-A Profiles and identity | 3 | 3 | 2026-11-30 | 2026-12-06 |
 | M03-B Renewal | 4 | 7.5 | 2026-12-14 | 2026-12-27 |
@@ -248,13 +248,13 @@ Hours planned per week:
 <!-- load:start -->
 | Week of | Steps | Hours | By module |
 |---|---|---|---|
-| 2026-11-30 | 19 | 19.5 | P0 3, M01 3, M02 3, M03 3, M04 7.5 |
+| 2026-11-30 | 20 | 20 | P0 3, M01 3, M02 3.5, M03 3, M04 7.5 |
 | 2026-12-07 | 16 | 15 | P0 13.5, M04 1.5 |
 | 2026-12-14 | 16 | 15 | P0 1.5, M01 4.5, M02 2.5, M03 4.5, M04 2 |
 | 2026-12-21 | 12 | 14.5 | M03 3, M04 5.5, M05 6 |
 | 2026-12-28 | 14 | 12 | P1 9, R1 3 |
 | 2027-04-05 | 7 | 8.5 | M06 3, M07 5.5 |
-| **Total** | 84 | 84.5 | |
+| **Total** | 85 | 85 | |
 <!-- load:end -->
 
 ## Later decks and modules
