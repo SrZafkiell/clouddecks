@@ -206,14 +206,14 @@ when a week holds more than its planned hours or when the tables are behind.
 <!-- tasks:start -->
 | Task | Steps | Hours | Start | Target |
 |---|---|---|---|---|
-| **P0 Foundation** | 21 | 18 | 2026-11-30 | 2026-12-13 |
+| **P0 Foundation** | 21 | 18 | 2026-11-30 | 2026-12-20 |
 | P0-A Repository rules | 6 | 3.5 | 2026-11-30 | 2026-12-13 |
 | P0-B Project management | 2 | 1.5 | 2026-12-07 | 2026-12-13 |
 | P0-C Founding decisions and threat model | 6 | 5.5 | 2026-12-07 | 2026-12-13 |
-| P0-D CI security gates | 5 | 6 | 2026-12-07 | 2026-12-13 |
-| P0-E Developer environment and data guard | 2 | 1.5 | 2026-11-30 | 2026-12-13 |
-| **M01 App shell** | 8 | 6.5 | 2026-11-30 | 2026-12-20 |
-| M01-A Running window | 3 | 2.5 | 2026-11-30 | 2026-12-20 |
+| P0-D CI security gates | 5 | 6 | 2026-12-07 | 2026-12-20 |
+| P0-E Developer environment and data guard | 2 | 1.5 | 2026-11-30 | 2026-12-20 |
+| **M01 App shell** | 9 | 7.5 | 2026-11-30 | 2026-12-20 |
+| M01-A Running window | 4 | 3.5 | 2026-11-30 | 2026-12-20 |
 | M01-B Settings and logs | 3 | 2 | 2026-12-14 | 2026-12-20 |
 | M01-C Test harness | 2 | 2 | 2026-12-14 | 2026-12-20 |
 | **M02 Deck files** | 7 | 5.5 | 2026-11-30 | 2026-12-20 |
@@ -225,14 +225,14 @@ when a week holds more than its planned hours or when the tables are behind.
 | **M04 Tunnels** | 12 | 16.5 | 2026-11-30 | 2026-12-27 |
 | M04-A Session Manager inside the app | 2 | 3.5 | 2026-11-30 | 2026-12-06 |
 | M04-B Connect and disconnect | 5 | 6.5 | 2026-11-30 | 2026-12-20 |
-| M04-C Renew and recover | 3 | 2.5 | 2026-12-14 | 2026-12-20 |
+| M04-C Renew and recover | 3 | 2.5 | 2026-12-14 | 2026-12-27 |
 | M04-D Proof on a lab account | 2 | 4 | 2026-12-21 | 2026-12-27 |
 | **M05 Status and host start** | 7 | 6 | 2026-12-21 | 2026-12-27 |
 | M05-A Status in one place | 3 | 2.5 | 2026-12-21 | 2026-12-27 |
 | M05-B Start a stopped jump host | 2 | 1.5 | 2026-12-21 | 2026-12-27 |
 | M05-C Reference IAM policies | 2 | 2 | 2026-12-21 | 2026-12-27 |
-| **P1 Release pipeline** | 10 | 9 | 2026-12-21 | 2027-01-03 |
-| P1-A Windows build | 3 | 2.5 | 2026-12-21 | 2027-01-03 |
+| **P1 Release pipeline** | 10 | 9 | 2026-12-28 | 2027-01-03 |
+| P1-A Windows build | 3 | 2.5 | 2026-12-28 | 2027-01-03 |
 | P1-B Provenance | 4 | 4 | 2026-12-28 | 2027-01-03 |
 | P1-C Guides | 3 | 2.5 | 2026-12-28 | 2027-01-03 |
 | **R1 Release v0.1.0** | 4 | 3 | 2026-12-28 | 2027-01-03 |
@@ -248,13 +248,13 @@ Hours planned per week:
 <!-- load:start -->
 | Week of | Steps | Hours | By module |
 |---|---|---|---|
-| 2026-11-30 | 20 | 20 | P0 3, M01 2, M02 3, M03 3, M04 9 |
-| 2026-12-07 | 16 | 15 | P0 15 |
-| 2026-12-14 | 16 | 15 | M01 4.5, M02 2.5, M03 4.5, M04 3.5 |
-| 2026-12-21 | 12 | 14.5 | M03 3, M04 4, M05 6, P1 1.5 |
-| 2026-12-28 | 12 | 10.5 | P1 7.5, R1 3 |
+| 2026-11-30 | 19 | 19.5 | P0 3, M01 3, M02 3, M03 3, M04 7.5 |
+| 2026-12-07 | 16 | 15 | P0 13.5, M04 1.5 |
+| 2026-12-14 | 16 | 15 | P0 1.5, M01 4.5, M02 2.5, M03 4.5, M04 2 |
+| 2026-12-21 | 12 | 14.5 | M03 3, M04 5.5, M05 6 |
+| 2026-12-28 | 14 | 12 | P1 9, R1 3 |
 | 2027-04-05 | 7 | 8.5 | M06 3, M07 5.5 |
-| **Total** | 83 | 83.5 | |
+| **Total** | 84 | 84.5 | |
 <!-- load:end -->
 
 ## Later decks and modules
