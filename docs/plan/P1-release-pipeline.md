@@ -59,8 +59,7 @@ last week. Dates change here first, and the sync script moves the board.
 
 | Week of | Steps |
 |---|---|
-| 2026-12-21 | P1-01, P1-02 |
-| 2026-12-28 | P1-03, P1-04, P1-05, P1-06, P1-07, P1-08, P1-09, P1-10 |
+| 2026-12-28 | P1-01, P1-02, P1-03, P1-04, P1-05, P1-06, P1-07, P1-08, P1-09, P1-10 |
 
 ## Measures
 
