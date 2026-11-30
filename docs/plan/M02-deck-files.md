@@ -36,7 +36,7 @@ a broken or hostile file cannot hurt the person who opens it.
 ## Tasks
 
 - M02-A [feature] Deck file format -- Done when: the format has an accepted ADR and a published schema, the parser accepts the example file, and every hostile case in the test list is refused with a message that names the line. -- Steps: M02-01, M02-02, M02-03
-- M02-B [feature] Adding a deck file -- Done when: a file dropped into the decks folder or imported from the window shows its tunnels after a preview, a broken file shows its error without stopping the others, and each tunnel is mapped to a local profile. -- Steps: M02-04, M02-05, M02-06, M02-07
+- M02-B [feature] Adding a deck file -- Done when: a file dropped into the decks folder or imported from the window shows its tunnels after a preview, a broken file shows its error without stopping the others, and each tunnel is mapped to a local profile. -- Steps: M02-04, M02-08, M02-05, M02-06, M02-07
 
 ## Steps
 
@@ -49,6 +49,7 @@ a broken or hostile file cannot hurt the person who opens it.
 - M02-05 [feature p2 M] Import with preview -- Done when: a file chosen in the dialog or dropped on the window is shown as a plain-language preview (profile, region, jump host, remote host and port, local port) and is copied into the decks folder only after the user accepts.
 - M02-06 [feature p1 S] Profile mapping -- Done when: each deck file is mapped to a local AWS profile chosen from a list, the mapping is stored in the settings and never in the deck file, and a tunnel without a mapping says so instead of failing.
 - M02-07 [docs p2 S] Example deck file and authoring guide -- Done when: the repository has an example file on made-up data that the tests load, and a page that tells an administrator how to write one and what never goes in it.
+- M02-08 [feature p2 S] Open the decks folder -- Done when: the empty state and the tunnel list each have a button that opens the decks folder in the system's file manager, the folder is created first when it is missing, and the call takes no path from the window.
 
 ## Schedule
 
@@ -58,7 +59,7 @@ last week. Dates change here first, and the sync script moves the board.
 
 | Week of | Steps |
 |---|---|
-| 2026-11-30 | M02-01, M02-02, M02-04, M02-06 |
+| 2026-11-30 | M02-01, M02-02, M02-04, M02-06, M02-08 |
 | 2026-12-14 | M02-03, M02-05, M02-07 |
 
 ## Measures
