@@ -34,7 +34,7 @@ its settings and logs in the right place, and has a test harness, before any AWS
 
 ## Tasks
 
-- M01-A [feature] Running window -- Done when: one executable opens a window with the tunnel list, the detail pane and the status bar, shows an empty state that says how to add a deck file, and loads nothing from the network. -- Steps: M01-01, M01-02, M01-03
+- M01-A [feature] Running window -- Done when: one executable opens a window with the tunnel list, the detail pane and the status bar, shows an empty state that says how to add a deck file, and loads nothing from the network. -- Steps: M01-01, M01-02, M01-09, M01-03
 - M01-B [feature] Settings and logs -- Done when: settings and logs live in the per-user application folder, survive a restart, and a diagnostics copy contains no secret. -- Steps: M01-04, M01-05, M01-06
 - M01-C [test] Test harness -- Done when: Go and front-end tests run with one command and in CI, with the race detector on and coverage reported. -- Steps: M01-07, M01-08
 
@@ -50,6 +50,7 @@ its settings and logs in the right place, and has a test harness, before any AWS
 - M01-06 [feature p3 S] About screen -- Done when: it shows the version, the commit and the third-party notices.
 - M01-07 [test p1 M] Go test setup -- Done when: `task test` runs the Go tests with the race detector, CI runs the same on Windows and Linux, coverage is reported on the pull request, and a check fails when a package of the core imports the window framework.
 - M01-08 [test p2 M] Front-end test setup -- Done when: component tests run against mocked Go bindings with one command and in CI, and the layout of M01-02 has a test for the empty state and for a list of tunnels.
+- M01-09 [feature p2 M] Window look and tunnel route -- Done when: the window uses the look of srzafkiell.dev (its dark palette, JetBrains Mono and Space Grotesk bundled with the app, the green and amber themes), each tunnel shows its route from this computer through the jump host to the remote host in the color of its state, and the window opens dark with no white flash.
 
 ## Schedule
 
@@ -59,7 +60,7 @@ last week. Dates change here first, and the sync script moves the board.
 
 | Week of | Steps |
 |---|---|
-| 2026-11-30 | M01-01, M01-02 |
+| 2026-11-30 | M01-01, M01-02, M01-09 |
 | 2026-12-14 | M01-03, M01-04, M01-05, M01-06, M01-07, M01-08 |
 
 ## Measures
