@@ -27,4 +27,5 @@ the record; after that, CI checks that every record has a row and every row a re
 | [0002](0002-one-tool-one-binary.md) | One tool, one repository, one executable | Accepted | P0-10 |
 | [0003](0003-stack-go-wails-react.md) | Stack: Go, Wails v3, React and TypeScript | Accepted | P0-11 |
 | [0004](0004-deck-file-format.md) | Deck file format | Accepted | M02-01 |
+| [0005](0005-session-manager-client.md) | Session Manager client: a worker process per tunnel | Accepted | M04-02 |
 <!-- adr-index:end -->

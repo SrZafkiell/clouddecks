@@ -46,8 +46,8 @@ How they fit together:
   port forward through one jump host. What that user cannot see is shown as not visible,
   not as an error, and every denial names the permission to ask for.
 - **Nothing else to install**: no AWS CLI, no plugin, no runtime. The spike M04-01
-  proves it or shows why not; the fallback is to ship the Session Manager plugin next to
-  the executable.
+  showed it works: each tunnel runs in a worker process of the tool's own executable
+  (ADR 0005), and the fallback is to ship the Session Manager plugin next to it.
 - **No calls home**: the app's own network calls go to AWS, and a sign-in opens the
   system browser. No telemetry, and no update check in v0.1.0.
 - **A release can be checked**: built on hosted runners from pinned inputs, with a bill
@@ -289,7 +289,7 @@ in [adr/](adr/README.md), which also explains how a record is written and accept
 | Dependabot for dependency updates (first-party, no extra app with write access) | decided | P0 |
 | Windows first, Linux next; macOS after a decision on the Apple developer program | decided | P1 |
 | [Deck file format: versioned YAML, no secrets, loopback listeners only](adr/0004-deck-file-format.md) | accepted | M02 |
-| Session Manager client: in process, or the plugin shipped next to the executable | proposed | M04 |
+| [Session Manager client: a worker process of the tool's own executable per tunnel; the plugin program is the fallback](adr/0005-session-manager-client.md) | accepted | M04 |
 | No Stop in the app: a jump host is shared | proposed | M05 |
 | Deck file signatures | proposed | M07 |
 
