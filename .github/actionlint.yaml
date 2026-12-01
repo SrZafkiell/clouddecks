@@ -1,0 +1,7 @@
+# actionlint 1.7.12 predates GitHub's self-repository syntax ("uses: $/...", July 2026),
+# which zizmor asks for: unlike "./...", it cannot load files written at run time, and
+# GitHub's pinning policy treats it as pinned. Remove this once actionlint knows the syntax.
+paths:
+  .github/workflows/pull-request.yml:
+    ignore:
+      - 'reusable workflow call "\$/\.github/workflows/gates\.yml" at "uses" is not following the format'
