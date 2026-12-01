@@ -1,0 +1,240 @@
+# Code scanning for the Go repositories of Clouddecks (plan step P0-16): CodeQL for Go
+# and the other languages a repository names, gosec, and govulncheck.
+#
+# A repository calls it on pushes to main, on every pull request and once a week, pinned
+# by commit SHA, and grants the job the right to upload results:
+#
+#   jobs:
+#     scan:
+#       name: Code scanning
+#       permissions:
+#         contents: read
+#         security-events: write # uploads the results to code scanning
+#       uses: SrZafkiell/clouddecks/.github/workflows/go-code-scanning.yml@<commit SHA> # <note>
+#       with:
+#         codeql-languages: '["javascript-typescript", "actions"]'
+#         embed-placeholders: frontend/dist
+#         exclude-dirs: spikes
+#
+# CodeQL and gosec report to code scanning, where a ruleset can block the alerts a pull
+# request adds; the alerts already on main are triaged there. govulncheck fails the job
+# when the code calls a function with a known vulnerability. Every action is pinned by
+# commit SHA and every Go tool by version, checked against the Go checksum database.
+name: Go code scanning
+
+on:
+  workflow_call:
+    inputs:
+      codeql-languages:
+        description: CodeQL languages besides Go, as a JSON list, such as ["javascript-typescript"].
+        type: string
+        default: "[]"
+      embed-placeholders:
+        description: >-
+          Folders that the Go code embeds but the repository does not hold (a built
+          front end), one per line. Each gets a placeholder file so the code compiles.
+        type: string
+        default: ""
+      exclude-dirs:
+        description: Folders gosec skips, one per line, such as a nested module that is not shipped.
+        type: string
+        default: ""
+      goos:
+        description: >-
+          The operating system the Go code is analyzed for, such as windows; empty for the
+          runner's own. A cross build needs no cgo, so a Windows desktop app is analyzed
+          without the Linux GUI libraries.
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  codeql-go:
+    name: CodeQL (go)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # uploads the results to code scanning
+    env:
+      GOOS: ${{ inputs.goos }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Create the embed placeholders
+        env:
+          EMBED_PLACEHOLDERS: ${{ inputs.embed-placeholders }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r dir; do
+            [ -z "$dir" ] && continue
+            case "$dir" in
+              /* | *..*) echo "::error::An embed placeholder must be a folder inside the repository."; exit 1 ;;
+            esac
+            [ -e "$dir" ] && continue
+            mkdir -p -- "$dir"
+            printf 'placeholder for code scanning\n' > "$dir/placeholder.txt"
+          done <<< "$EMBED_PLACEHOLDERS"
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: go
+          build-mode: manual
+          queries: security-extended
+
+      # Only the module at the root: a nested module, such as a spike, is not built.
+      - name: Build
+        run: go build ./...
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:go
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    if: inputs.codeql-languages != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # uploads the results to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(inputs.codeql-languages) }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
+
+  gosec:
+    name: gosec
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write # uploads the results to code scanning
+    env:
+      GOOS: ${{ inputs.goos }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Create the embed placeholders
+        env:
+          EMBED_PLACEHOLDERS: ${{ inputs.embed-placeholders }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r dir; do
+            [ -z "$dir" ] && continue
+            case "$dir" in
+              /* | *..*) echo "::error::An embed placeholder must be a folder inside the repository."; exit 1 ;;
+            esac
+            [ -e "$dir" ] && continue
+            mkdir -p -- "$dir"
+            printf 'placeholder for code scanning\n' > "$dir/placeholder.txt"
+          done <<< "$EMBED_PLACEHOLDERS"
+
+      # The tool is built for the runner itself; it then analyzes the code for GOOS.
+      - name: Install gosec
+        env:
+          GOOS: ""
+        run: go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
+
+      # gosec walks folders itself, so a nested module must be excluded by name. Its
+      # findings go to code scanning; the job fails only when gosec itself fails.
+      - name: Run gosec
+        env:
+          EXCLUDE_DIRS: ${{ inputs.exclude-dirs }}
+        run: |
+          set -euo pipefail
+          args=()
+          while IFS= read -r dir; do
+            [ -n "$dir" ] && args+=("-exclude-dir=$dir")
+          done <<< "$EXCLUDE_DIRS"
+          "$(go env GOPATH)/bin/gosec" -no-fail -fmt sarif -out gosec.sarif "${args[@]}" ./...
+
+      - name: Upload the results
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: gosec.sarif
+          category: gosec
+
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      GOOS: ${{ inputs.goos }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Create the embed placeholders
+        env:
+          EMBED_PLACEHOLDERS: ${{ inputs.embed-placeholders }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r dir; do
+            [ -z "$dir" ] && continue
+            case "$dir" in
+              /* | *..*) echo "::error::An embed placeholder must be a folder inside the repository."; exit 1 ;;
+            esac
+            [ -e "$dir" ] && continue
+            mkdir -p -- "$dir"
+            printf 'placeholder for code scanning\n' > "$dir/placeholder.txt"
+          done <<< "$EMBED_PLACEHOLDERS"
+
+      # The tool is built for the runner itself; it then analyzes the code for GOOS.
+      - name: Install govulncheck
+        env:
+          GOOS: ""
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+
+      # Fails when the code reaches a function with a known vulnerability, in a module it
+      # needs or in the Go standard library of the pinned toolchain.
+      - name: Run govulncheck
+        run: '"$(go env GOPATH)/bin/govulncheck" ./...'
