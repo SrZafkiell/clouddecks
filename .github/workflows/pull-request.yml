@@ -1,0 +1,22 @@
+# Runs the shared gates on every pull request. This repository holds the gates, so it
+# calls them by path: a pull request that changes a gate is checked by the changed gate.
+# The other repositories call them pinned by commit SHA (see gates.yml).
+name: Pull request
+
+on:
+  pull_request:
+    # "edited" checks the title and body again after a change.
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: Gates
+    permissions:
+      contents: read
+    uses: $/.github/workflows/gates.yml
