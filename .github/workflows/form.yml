@@ -8,12 +8,6 @@
 #     pull_request:
 #       types: [opened, reopened, synchronize, edited, labeled, unlabeled, milestoned, demilestoned]
 #
-#   # Labels and a milestone often arrive one right after the other. Only the last run
-#   # counts, so the runs of one pull request must not finish out of order.
-#   concurrency:
-#     group: pull-request-form-${{ github.event.pull_request.number }}
-#     cancel-in-progress: true
-#
 #   jobs:
 #     form:
 #       name: Form
@@ -25,6 +19,13 @@
 #
 # It is apart from gates.yml because of those events: a label changes nothing that the
 # other gates read, so they do not run again for one.
+#
+# The calling workflow must not sit in a concurrency group that cancels. Labels and a
+# milestone often arrive in the same second, each with a run of its own. For a required
+# check GitHub takes the result of the newest run, and such a group does not always keep
+# the newest: it can be left cancelled, and the pull request is then blocked although the
+# check passed. Let every run finish: each reads the pull request as it is at that
+# moment.
 #
 # The gate asks GitHub for the pull request as it is now, and for each issue it names. It
 # only reads, with the token of the job, and it expands no value of the pull request into

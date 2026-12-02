@@ -9,10 +9,12 @@ on:
 
 permissions: {}
 
-# Labels and a milestone often arrive one right after the other: only the last run counts.
-concurrency:
-  group: pull-request-form-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+# No concurrency group, on purpose. Labels and a milestone often arrive in the same
+# second, each with a run of its own. For a required check GitHub takes the result of the
+# newest run, and a group that cancels does not always keep the newest: the run that
+# survives can be an older one, the newest is left cancelled, and the pull request is
+# blocked although the check passed. So every run finishes. Each reads the pull request
+# as it is at that moment, and a run takes a few seconds.
 
 jobs:
   form:
