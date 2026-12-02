@@ -1,0 +1,12 @@
+# Planted for the test of actionlint and zizmor. It can only be started by hand, from main,
+# where it never is.
+name: Planted
+
+on: workflow_dispatch
+
+jobs:
+  planted:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "${{ github.nonexistent }}"
