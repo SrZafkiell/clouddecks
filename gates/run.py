@@ -2,7 +2,7 @@
 
 Usage: python gates/run.py <gate>
 
-The gates: ascii, commits, form, hygiene, links, real-data. Each one is described
+The gates: ascii, commits, form, hygiene, links, real-data, shared. Each one is described
 at the top of its check_*.py file and in docs/ci/README.md. In a GitHub Actions run the
 gate also reads the pull request from the event file; run by hand it reads the repository
 only. The form gate has nothing to read outside a pull request.
@@ -21,6 +21,7 @@ import check_form
 import check_hygiene
 import check_links
 import check_real_data
+import check_shared
 from gatelib import run_gate
 
 GATES = {
@@ -30,6 +31,7 @@ GATES = {
     "hygiene": check_hygiene.check,
     "links": check_links.check,
     "real-data": check_real_data.check,
+    "shared": check_shared.check,
 }
 
 

@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 
+import check_shared
 from run import GATES
 from test_gateapi import FakeApi
 from testlib import GateTest
@@ -37,6 +38,10 @@ class RunTest(GateTest):
     def test_every_gate_passes_on_a_clean_repository(self):
         self.repo.add("README.md", "# Title\n\nSee [the notes](docs/notes.md).\n")
         self.repo.add("docs/notes.md", "# Notes\n")
+        # The files every repository shares, as this repository has them: in another
+        # repository they must pass every gate too, so they cannot lean on a file of this one.
+        for path, data in check_shared.originals().items():
+            self.repo.add(path, data)
         self.repo.commit()
         for gate in GATES:
             done = self.run_gate(gate)

@@ -6,7 +6,7 @@ description: >-
 
 inputs:
   gate:
-    description: "The gate to run: ascii, commits, hygiene, links or real-data."
+    description: "The gate to run: ascii, commits, hygiene, links, real-data or shared."
     required: true
 
 runs:
