@@ -17,7 +17,8 @@ runs:
       run: |
         set -euo pipefail
         image="$(bash "$GITHUB_ACTION_PATH/../pinned-image.sh" "$GITHUB_ACTION_PATH/Dockerfile")"
-        docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+        bash "$GITHUB_ACTION_PATH/../run-tool.sh" \
+          docker run --rm --cap-drop ALL --security-opt no-new-privileges \
           --user "$(id -u):$(id -g)" --env GH_TOKEN \
           --volume "$PWD:/repo:ro" --workdir /repo \
           "$image" --persona auditor --format plain --cache-dir /tmp/zizmor .

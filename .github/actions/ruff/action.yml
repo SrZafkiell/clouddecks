@@ -22,7 +22,8 @@ runs:
         set -euo pipefail
         image="$(bash "$GITHUB_ACTION_PATH/../pinned-image.sh" "$GITHUB_ACTION_PATH/Dockerfile")"
         read -r -a paths <<< "$PATHS"
-        docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+        bash "$GITHUB_ACTION_PATH/../run-tool.sh" \
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
           --user "$(id -u):$(id -g)" \
           --volume "$PWD:/repo:ro" --workdir /repo \
           "$image" check --no-cache --output-format full -- "${paths[@]}"

@@ -39,7 +39,8 @@ runs:
           [ -n "$dir" ] && args+=("-exclude-dir=$dir")
         done <<< "$EXCLUDE_DIRS"
         status=0
-        docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+        bash "$GITHUB_ACTION_PATH/../run-tool.sh" \
+          docker run --rm --cap-drop ALL --security-opt no-new-privileges \
           --user "$(id -u):$(id -g)" \
           --env HOME=/tmp --env GOPATH=/tmp/go --env GOCACHE=/tmp/go-cache \
           --env GOTOOLCHAIN=auto --env GOFLAGS=-buildvcs=false --env GOOS \
@@ -52,4 +53,8 @@ runs:
           *) echo "::error::gosec could not run (exit code $status)."
              exit "$status" ;;
         esac
+        if [ ! -s "$out/gosec.sarif" ]; then
+          echo "::error::gosec wrote no result file."
+          exit 1
+        fi
         echo "sarif=$out/gosec.sarif" >> "$GITHUB_OUTPUT"
