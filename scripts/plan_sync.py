@@ -572,6 +572,7 @@ def gh(args: list[str], payload: dict | None = None, pace: float = 0.0,
             input=json.dumps(payload) if payload is not None else None,
             capture_output=True,
             text=True,
+            check=False,
             encoding="utf-8",
         )
         if proc.returncode == 0:
