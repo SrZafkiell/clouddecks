@@ -5,7 +5,9 @@
 #
 # A new release waits seven days before it is proposed: a release that is broken, or that
 # someone published after taking over a project, has time to be noticed. A fix for a
-# known vulnerability does not wait.
+# known vulnerability does not wait. Dependabot cannot tell the day of a release for an
+# image on ghcr.io and proposes it at once: for gitleaks, gosec, ruff and zizmor the
+# maintainer looks at the day of the release before merging.
 version: 2
 
 updates:
