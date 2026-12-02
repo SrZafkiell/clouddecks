@@ -1,0 +1,24 @@
+# Checks the form of every pull request: its labels, its milestone, the step it names,
+# its branch and its definition of done. It runs again when one of them changes. That is
+# why it is a workflow of its own: a new label does not make the other gates run again.
+name: Pull request form
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled, milestoned, demilestoned]
+
+permissions: {}
+
+# Labels and a milestone often arrive one right after the other: only the last run counts.
+concurrency:
+  group: pull-request-form-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  form:
+    name: Form
+    permissions:
+      contents: read
+      issues: read # the issues the pull request names
+      pull-requests: read # the pull request as it is now
+    uses: $/.github/workflows/form.yml

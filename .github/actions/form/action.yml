@@ -1,0 +1,18 @@
+name: Clouddecks pull request form
+description: >-
+  Checks the form of the pull request that started the run: its labels, its milestone, the
+  step it names, its branch and its definition of done. The gate asks GitHub for the
+  pull request as it is now and for the issues it names, so the job must be allowed to
+  read issues and pull requests, and the checkout needs the full history.
+
+runs:
+  using: composite
+  steps:
+    # The script comes from the same commit as this action. -I keeps Python from taking
+    # anything from the checked-out repository or from the environment. The token of the
+    # job is given to this one step, and the gate only reads with it.
+    - name: Check the form of the pull request
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: python3 -I "$GITHUB_ACTION_PATH/../../../gates/run.py" form

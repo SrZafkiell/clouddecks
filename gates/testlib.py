@@ -86,11 +86,12 @@ class TempRepo(Repo):
 
 
 def pull_request(base: str, head: str, *, title: str = "docs: a title", body: str = "It says why.",
-                 author: str = "octocat", branch: str = "docs/1-a-branch") -> Event:
+                 author: str = "octocat", branch: str = "docs/1-a-branch", number: int = 5,
+                 repository: str = "octo/tool") -> Event:
     """The event of a pull request from base to head."""
     return Event("pull_request", {"pull_request": {
-        "title": title, "body": body, "user": {"login": author},
-        "base": {"sha": base}, "head": {"sha": head, "ref": branch}}})
+        "number": number, "title": title, "body": body, "user": {"login": author},
+        "base": {"sha": base, "repo": {"full_name": repository}}, "head": {"sha": head, "ref": branch}}})
 
 
 class GateTest(unittest.TestCase):

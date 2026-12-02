@@ -2,9 +2,10 @@
 
 Usage: python gates/run.py <gate>
 
-The gates: ascii, commits, hygiene, links, real-data. Each one is described at the top of
-its check_*.py file and in docs/ci/README.md. In a GitHub Actions run the gate also reads
-the pull request from the event file; run by hand it reads the repository only.
+The gates: ascii, commits, form, hygiene, links, real-data. Each one is described
+at the top of its check_*.py file and in docs/ci/README.md. In a GitHub Actions run the
+gate also reads the pull request from the event file; run by hand it reads the repository
+only. The form gate has nothing to read outside a pull request.
 
 Exit code 0: nothing found. 1: findings. 2: the gate could not run.
 """
@@ -16,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import check_ascii
 import check_commits
+import check_form
 import check_hygiene
 import check_links
 import check_real_data
@@ -24,6 +26,7 @@ from gatelib import run_gate
 GATES = {
     "ascii": check_ascii.check,
     "commits": check_commits.check,
+    "form": check_form.check,
     "hygiene": check_hygiene.check,
     "links": check_links.check,
     "real-data": check_real_data.check,
