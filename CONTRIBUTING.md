@@ -29,9 +29,14 @@ ARN. Use the documented examples:
 | Access key ID | `AKIAIOSFODNN7EXAMPLE` |
 | Instance ID | `i-1234567890abcdef0` |
 | Host name | `db.example.internal` |
+| IP address | `192.0.2.10`, or another address of 192.0.2.0/24, 198.51.100.0/24 or 203.0.113.0/24 |
+| Access portal | `example.awsapps.com` |
 
-Mask the account ID on screen before you take a screenshot. A CI check refuses a 12-digit
-account ID or an access key ID that is not one of the examples.
+Mask the account ID on screen before you take a screenshot. A CI check refuses what looks
+real and is not one of the examples: an account ID, an access key ID, an instance or
+other resource ID, an address, and a host name that AWS gives to one account's resource.
+[How the checks work](https://github.com/SrZafkiell/clouddecks/blob/main/docs/ci/README.md)
+says what each one reads and how to allow a value that only looks real.
 
 Security problems are reported privately; see [SECURITY.md](SECURITY.md).
 
@@ -47,6 +52,9 @@ Security problems are reported privately; see [SECURITY.md](SECURITY.md).
 - Commits are signed (see [Signing your commits](#signing-your-commits)). `main` accepts
   only signed commits through a pull request, and pull requests are merged with a merge
   commit, so the signed commits stay on `main`.
+- Commits carry your GitHub noreply address, never a private or work address: a public
+  history cannot be taken back. GitHub shows the address under Settings, Emails, "Keep my
+  email addresses private". CI refuses a commit with another address.
 - A pull request has the type and area labels and the milestone of its step, and names
   the step in its body: `Closes #N` when it finishes the step, `Refs #N` when it does
   not.
