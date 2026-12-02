@@ -339,9 +339,28 @@ and git, and nothing else.
 | govulncheck | by version, with the checksums of everything it is built from | the `go.mod` and `go.sum` next to its action |
 | The shared workflows, in another repository | by the commit SHA of a tagged version of this repository | that repository's workflow |
 
-The pins are written in files that an update tool can read. After a change here, this
-repository gets a new version tag, the other repositories move their pin to it in a pull
-request of their own, and that pull request runs the changed checks.
+The pins are written in files that an update tool can read.
+
+## Updates
+
+[Dependabot](../../.github/dependabot.yml) reads the pins every Monday and proposes what
+is newer, in one pull request for each kind: the actions, the images of the tools, and
+govulncheck. In a tool repository it also reads the Go modules, the packages of the
+window, the commit hooks and the pins of the shared workflows.
+
+- A new release waits seven days before it is proposed. A release that is broken, or
+  that someone published after taking over a project, has that long to be noticed.
+- A fix for a known vulnerability does not wait: Dependabot opens a pull request for it
+  as soon as GitHub knows the advisory.
+- Its pull requests carry a type label and an area label and pass the same gates as any
+  other. [What they are spared](#what-dependabots-pull-requests-are-spared) is listed
+  above.
+- Nothing is merged by itself. The maintainer reads what changed and merges.
+
+After a change to the gates, this repository gets a new version tag. The other
+repositories move their pins to it in a pull request of their own, which Dependabot
+opens, and that pull request runs the changed checks. When the new version changed a
+shared file, the shared files gate of that pull request names the file to copy.
 
 ## Versions
 
