@@ -1,0 +1,54 @@
+# The tests of this repository's own code: the gates that every repository runs, and the
+# plan scripts. A gate that is wrong lets through what it should stop, so the gates are
+# tested like any other code: each rule has a test that plants what it must find.
+name: Self-test
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  tests:
+    name: Python tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # -I: the interpreter takes nothing from the environment or the user's settings.
+      - name: Test the gates
+        run: python3 -I -m unittest discover -s gates -p "test_*.py"
+
+      - name: Test the plan scripts
+        run: python3 -I -m unittest discover -s scripts -p "test_*.py"
+
+      # Each tool pin must stay in the form the gates read: a tag and a digest.
+      - name: Check the image pins
+        run: |
+          set -euo pipefail
+          for file in .github/actions/*/Dockerfile; do
+            echo "$file: $(bash .github/actions/pinned-image.sh "$file")"
+          done
+
+  lint:
+    name: Python lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint the Python code
+        uses: $/.github/actions/ruff
+        with:
+          paths: gates scripts
