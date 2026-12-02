@@ -28,12 +28,14 @@ jobs:
       - name: Test the plan scripts
         run: python3 -I -m unittest discover -s scripts -p "test_*.py"
 
-      # Each tool pin must stay in the form the gates read: a tag and a digest.
+      # Each tool pin must stay in the form the gates read: a tag and a digest. The pin is
+      # read into a variable first: a failure inside an echo would not stop the step.
       - name: Check the image pins
         run: |
           set -euo pipefail
           for file in .github/actions/*/Dockerfile; do
-            echo "$file: $(bash .github/actions/pinned-image.sh "$file")"
+            image="$(bash .github/actions/pinned-image.sh "$file")"
+            echo "$file: $image"
           done
 
   lint:
