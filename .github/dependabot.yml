@@ -1,0 +1,62 @@
+# Dependabot keeps the pins of this repository current: the actions the workflows use,
+# the images of the tools the gates run, and govulncheck. docs/ci/README.md says where
+# each pin is. Every update arrives as a pull request and passes the same gates as any
+# other.
+#
+# A new release waits seven days before it is proposed: a release that is broken, or that
+# someone published after taking over a project, has time to be noticed. A fix for a
+# known vulnerability does not wait.
+version: 2
+
+updates:
+  # The actions of the workflows, pinned by commit SHA with the version in a comment.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Bogota"
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "build(deps)"
+    labels: ["type:ci", "area:foundation"]
+
+  # The tools of the gates, each pinned by tag and digest in a Dockerfile that is never
+  # built.
+  - package-ecosystem: "docker"
+    directories: ["/.github/actions/*"]
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Bogota"
+    cooldown:
+      default-days: 7
+    groups:
+      gate-tools:
+        patterns: ["*"]
+    commit-message:
+      prefix: "build(deps)"
+    labels: ["type:ci", "area:foundation"]
+
+  # govulncheck, pinned by a go.mod with its go.sum.
+  - package-ecosystem: "gomod"
+    directory: "/.github/actions/govulncheck"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Bogota"
+    cooldown:
+      default-days: 7
+    groups:
+      govulncheck:
+        patterns: ["*"]
+    commit-message:
+      prefix: "build(deps)"
+    labels: ["type:ci", "area:foundation"]
