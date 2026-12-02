@@ -301,6 +301,13 @@ python -m unittest discover -s scripts -p "test_*.py"
 
 The Python code is linted with ruff, by the rules of [ruff.toml](../../ruff.toml).
 
+The same job checks the [decision records](../adr/README.md): each one follows the
+template, and each has its row in the index and in the decisions table of the plan.
+
+```
+python scripts/adr_index.py
+```
+
 ## Running a gate by hand
 
 From the root of any repository, with a checkout of this one next to it:

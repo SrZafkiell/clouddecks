@@ -15,8 +15,15 @@ repositories link to this folder instead of keeping records of their own.
 4. An accepted record is never rewritten. A change of mind is a new record that marks
    the old one "Superseded by NNNN", and the old one links forward to it.
 
-Until the CI gates exist (P0-15), the index is kept by hand in the same pull request as
-the record; after that, CI checks that every record has a row and every row a record.
+CI checks the records on every pull request: each one follows the template, the numbers
+have no gap, and every record has its row in the index below and in the decisions table
+of PLAN.md, with the same title, status and step. Run the check yourself, or let it write
+the rows of the index from the records:
+
+```
+python scripts/adr_index.py
+python scripts/adr_index.py --write
+```
 
 ## Index
 
