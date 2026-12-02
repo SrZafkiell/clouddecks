@@ -20,8 +20,10 @@ runs:
         GOFLAGS: -mod=readonly
       run: go install tool
 
+    # govulncheck prints names and paths of the code it reads: its output goes between
+    # stop-commands markers, like that of every other tool.
     - name: Look for calls to vulnerable functions
       shell: bash
       run: |
         set -euo pipefail
-        "$(go env GOPATH)/bin/govulncheck" ./...
+        bash "$GITHUB_ACTION_PATH/../run-tool.sh" "$(go env GOPATH)/bin/govulncheck" ./...

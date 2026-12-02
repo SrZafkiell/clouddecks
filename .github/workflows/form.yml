@@ -1,0 +1,57 @@
+# The form of a pull request: its labels, its milestone, the step it names, its branch
+# and its definition of done. docs/ci/README.md describes the rules.
+#
+# A repository calls this workflow from a workflow of its own, which also runs when a
+# label or the milestone of a pull request changes:
+#
+#   on:
+#     pull_request:
+#       types: [opened, reopened, synchronize, edited, labeled, unlabeled, milestoned, demilestoned]
+#
+#   # Labels and a milestone often arrive one right after the other. Only the last run
+#   # counts, so the runs of one pull request must not finish out of order.
+#   concurrency:
+#     group: pull-request-form-${{ github.event.pull_request.number }}
+#     cancel-in-progress: true
+#
+#   jobs:
+#     form:
+#       name: Form
+#       permissions:
+#         contents: read
+#         issues: read # the issues the pull request names
+#         pull-requests: read # the pull request as it is now
+#       uses: SrZafkiell/clouddecks/.github/workflows/form.yml@<commit SHA> # <version>
+#
+# It is apart from gates.yml because of those events: a label changes nothing that the
+# other gates read, so they do not run again for one.
+#
+# The gate asks GitHub for the pull request as it is now, and for each issue it names. It
+# only reads, with the token of the job, and it expands no value of the pull request into
+# a script.
+name: Form
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  pull-request:
+    name: Pull request
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read # the issues the pull request names
+      pull-requests: read # the pull request as it is now
+    steps:
+      # The full history: the gate reads the commit messages of the pull request.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The pull request names its step and carries its labels and milestone
+        uses: $/.github/actions/form

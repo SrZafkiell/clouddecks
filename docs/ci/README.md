@@ -8,6 +8,7 @@ what each check reads, when it runs, how to run it yourself, and what it cannot 
 | What | Where |
 |---|---|
 | The gates every repository runs | [.github/workflows/gates.yml](../../.github/workflows/gates.yml) |
+| The form of a pull request | [.github/workflows/form.yml](../../.github/workflows/form.yml) |
 | Code scanning for the Go repositories | [.github/workflows/go-code-scanning.yml](../../.github/workflows/go-code-scanning.yml) |
 | This repository's own tests | [.github/workflows/self-test.yml](../../.github/workflows/self-test.yml) |
 | The scripted gates and their tests | [gates](../../gates) |
@@ -21,6 +22,9 @@ version of every tool.
 ## When they run
 
 - On every pull request, and again when its title or body is edited.
+- The form check alone also runs again when a label or the milestone of a pull request
+  changes. It is a workflow of its own for that reason: a label changes nothing that the
+  other gates read.
 - On `main` after every merge, once a week and by hand. The weekly run catches what
   changes without a commit, such as a vulnerability published for an action in use.
 
@@ -49,10 +53,12 @@ A finding in a commit cannot be fixed by another commit. The commit has to be re
 | File hygiene | See [File hygiene](#file-hygiene). |
 | Links | A link in a Markdown file that names no tracked file or folder, or a `#fragment` that is not a heading of the Markdown file it points to. Code and comments are not read, and links to other sites are not followed. |
 | Real data | See [Real data](#real-data). |
+| Shared files | See [Shared files](#shared-files). |
 | Dependency review | A dependency added by the pull request that has a known vulnerability, whatever its severity and whether it ships or only builds and tests. |
 
-ASCII, Conventional Commits, File hygiene, Links and Real data are scripts of this
-repository. Each one's file in [gates](../../gates) starts with its exact rules.
+ASCII, Conventional Commits, File hygiene, Links, Real data and Shared files are scripts
+of this repository, and so is the [form check](#the-form-of-a-pull-request). Each one's
+file in [gates](../../gates) starts with its exact rules.
 
 ### gitleaks
 
@@ -146,6 +152,83 @@ buckets, or what a picture shows. A real value that reaches a public repository 
 its history. The gate is the last line, not the first: the rule in CONTRIBUTING.md comes
 before it.
 
+### Shared files
+
+Some files say the same thing in every repository: the license, the code of conduct, the
+owners, and the forms that open an issue or a pull request. This repository holds the
+originals:
+
+- `LICENSE`, `CODE_OF_CONDUCT.md` and `.github/CODEOWNERS`;
+- `.github/PULL_REQUEST_TEMPLATE.md`;
+- everything in `.github/ISSUE_TEMPLATE`.
+
+The gate compares the repository under check with this repository at the commit whose
+gates are running. A listed file must be there with the same bytes, and the folder must
+hold the same files: none missing, none changed, none added. A repository that pins a
+version of the gates is held to the files of that version, so moving the pin and copying
+a changed file happen in one pull request. Run by hand, the gate compares with the
+checkout of this repository that holds the script, as it is staged there.
+
+## The form of a pull request
+
+[form.yml](../../.github/workflows/form.yml) checks what CONTRIBUTING.md asks of a pull
+request, under the name `Form / Pull request`:
+
+1. **Labels.** Exactly one `type:` label and exactly one `area:` label.
+2. **Milestone.** The pull request has one.
+3. **Step.** The body names at least one issue on a line that holds nothing else:
+   `Closes #12` when the pull request finishes it, `Refs #12` when it does not, and
+   `Closes SrZafkiell/clouddecks#12` for an issue of another repository of the same
+   owner. GitHub must show the line as a link, and a `Closes` line as words that close:
+   a line inside code or a comment names nothing.
+4. **Nothing else closes an issue.** GitHub closes an issue when the body of a merged
+   pull request, its title or one of its commit messages says `fixes #12`,
+   `resolved #12` and the like. The title counts because the merge commit carries it.
+   Such words must name an issue that a `Closes` line names, so that no issue is closed
+   by a turn of phrase.
+5. **Branch.** `<type>/<issue>-<short-name>` with a commit type, or
+   `<type>/<repository>-<issue>-<short-name>` for an issue of another repository. The
+   short name holds lower-case letters, digits and single hyphens. The issue is one that
+   the body names: it is the step of the pull request.
+6. **The issues exist.** Each issue the body names is an issue of a repository of the
+   same owner: not a pull request, not moved, not deleted. One named with `Closes` is
+   still open.
+7. **Same area, same milestone.** The pull request carries the `area:` label and the
+   milestone of its step. The `type:` label may differ: a pull request of documentation
+   can finish a step of another kind.
+8. **Definition of done.** Every task-list line of `.github/PULL_REQUEST_TEMPLATE.md` is
+   in the body as a ticked box.
+
+The gate reads the pull request and its issues from GitHub at the moment it runs, not
+from the event that started the run. A label that arrives a second after the pull request
+was opened is seen, and running the check again reads the labels, the milestone, the
+title, the body and the branch as they are then. The commit messages and the template
+come from the commit the run checked out. The gate only reads, and only from GitHub's
+API: it follows no redirect, uses no proxy and sends the token of the job nowhere else.
+
+### How the body is read
+
+Which words close an issue, which lines are links and which boxes are ticked depends on
+how GitHub reads the Markdown of a body: what is code, what is a comment, what is a link.
+The gate does not imitate that. It asks GitHub for its own rendering of the body, where
+GitHub marks every word it will close an issue for, links every issue and shows every
+box. A closing word in any form GitHub accepts is therefore seen: `fixes GH-12`, a link
+to an issue or to a pull request, a Markdown link.
+
+For rule 4 the gate also searches the text of the body with a pattern of its own, code
+and comments included, and that pattern is all it has for the title and the commit
+messages, which GitHub does not render. So the rule for an author is short: do not write
+a closing word in front of an issue that the pull request does not close, anywhere.
+
+GitHub's markup for these marks is documented nowhere, so the gate never guesses. A
+closing word whose link it cannot read stops it, and each line that names a step is held
+against what GitHub shows. If the markup changes, every pull request fails with a
+finding; none passes without being read.
+
+A pull request from a fork is not held to the branch rule, because its branch cannot be
+renamed without opening the pull request again. Its step is the first issue it closes,
+or else the first it names. The maintainer sets its labels and its milestone.
+
 ## Settings of a repository
 
 A repository can adjust three gates in `.github/gates.toml`. The file is part of the
@@ -182,7 +265,10 @@ projects. For a pull request that GitHub says Dependabot opened:
 - the Conventional Commits gate accepts a subject longer than 72 characters, but still
   requires the form and a listed type;
 - the Real data gate does not read the commit messages, the title, the body or the
-  branch name.
+  branch name;
+- the form check asks for the two labels, which Dependabot's settings give it, and that
+  its words close no issue. It asks for no milestone, no step, no branch name and no
+  definition of done.
 
 Everything else applies to it as to any pull request, the files it changes included.
 
@@ -223,10 +309,11 @@ From the root of any repository, with a checkout of this one next to it:
 python ../clouddecks/gates/run.py hygiene
 ```
 
-The gates are `ascii`, `commits`, `hygiene`, `links` and `real-data`. They read what is
-staged, so stage a change before checking it. By hand a gate reads the tree only; the
-commits and the text of a pull request are read in a workflow run. They need Python 3.11
-or later and git, and nothing else.
+The gates are `ascii`, `commits`, `form`, `hygiene`, `links`, `real-data` and `shared`.
+They read what is staged, so stage a change before checking it. By hand a gate reads the
+tree only; the commits and the text of a pull request are read in a workflow run, and
+`commits` and `form` have nothing to read outside one. They need Python 3.11 or later
+and git, and nothing else.
 
 ## Pins
 
@@ -274,14 +361,33 @@ action not pinned to a full commit SHA.
   it out of `main`, not out of sight.
 - Links to other sites are not followed: a gate that depends on other sites fails for
   reasons no pull request can fix.
+- The Links gate reads the Markdown of a file itself, and more simply than GitHub does.
+  A code block that opens on the line of a list marker, or sits inside an HTML block or
+  a comment, is not read as GitHub reads it, and the links after it can go unchecked.
 - The gates read repositories and pull requests. Issues, comments and release notes are
   covered by the rules in CONTRIBUTING.md only.
+- The form check reads the state of the moment it runs. When the milestone or the area
+  label of an issue changes afterwards, or a label or a milestone is deleted from the
+  repository, the pull request is not checked again until something about it changes or
+  the check is run again by hand.
+- An issue that someone links to a pull request by hand, in the side bar, is closed at
+  the merge and appears in no text. Only someone who can write to the repository can do
+  that, and the form check does not see it.
+- Running an old run of the form check again can cancel a newer one that is still
+  running. The pull request is then blocked until the check runs once more; it never
+  passes that way.
+- The workflows of a first-time contributor wait for the maintainer's approval. Until a
+  waiting run is approved, the result of an earlier run stands.
+- An issue form is checked by GitHub only when someone opens it. A form that is wrong
+  shows an error on the page that lists the forms.
 
 ## Adding a gate
 
 1. Write the check in [gates](../../gates), with a test for every rule that plants what
    the rule must find, and add it to `run.py`.
-2. Add a job to [gates.yml](../../.github/workflows/gates.yml), with its own name.
+2. Add a job to [gates.yml](../../.github/workflows/gates.yml), with its own name. A
+   check that must run on other events than the gates gets a workflow of its own, as the
+   form check has.
 3. Describe it on this page.
 4. After the merge, tag a new version, move the other repositories' pins, then add the
    job's name to the required checks of every ruleset.

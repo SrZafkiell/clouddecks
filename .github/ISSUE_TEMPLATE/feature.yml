@@ -1,0 +1,47 @@
+name: Feature
+description: A new capability, or a change to one that exists.
+labels: ["type:feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the need before the answer: the same need often has a smaller answer
+        than the first one that comes to mind.
+
+        Never paste data of a real account: no account ID, access key, instance ID, host
+        name, IP address or ARN. CONTRIBUTING.md lists the examples to use instead.
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need to do?
+      description: The task you are trying to get done, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+      description: The change you have in mind, as the person using it would see it.
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: What someone can observe once this is finished. One sentence is enough.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What else did you consider?
+      description: Other ways to meet the need, and what you do today instead.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: This issue holds no data of a real account.
+          required: true

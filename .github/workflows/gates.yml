@@ -163,6 +163,23 @@ jobs:
         with:
           gate: real-data
 
+  shared:
+    name: Shared files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The files every repository shares are the home repository's
+        uses: $/.github/actions/check
+        with:
+          gate: shared
+
   dependency-review:
     name: Dependency review
     # It compares the two ends of a pull request, so it has nothing to do elsewhere.

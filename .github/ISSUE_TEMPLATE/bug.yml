@@ -1,0 +1,65 @@
+name: Bug
+description: Something does not work as the documentation or the window says it does.
+labels: ["type:bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A security problem is not a bug report. Report it privately, as SECURITY.md says,
+        and never in an issue.
+
+        Never paste data of a real account: no account ID, access key, instance ID, host
+        name, IP address or ARN. Replace each one with an example from CONTRIBUTING.md
+        before you paste a message or attach a picture.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest list of steps that shows the problem, from a fresh start.
+      placeholder: |
+        1. Start with ...
+        2. Then ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release, or the commit when you built it yourself.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: messages
+    attributes:
+      label: Messages and logs
+      description: The exact text of an error, with every value of an account replaced by an example.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: This is not a security problem.
+          required: true
+        - label: This issue holds no data of a real account, in its text, its messages or its pictures.
+          required: true

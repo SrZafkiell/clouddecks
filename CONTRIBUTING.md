@@ -15,7 +15,9 @@ that every repository of Clouddecks follows.
   one pull request.
 
 Before you start on something larger than a typo, open an issue or comment on the step,
-so that the work fits the plan.
+so that the work fits the plan. A new issue starts from a form: a feature, a bug, a spike
+or a decision. Every pull request names an issue, so a small fix needs one too; a few
+short answers in the form are enough.
 
 ## Never put real account data anywhere
 
@@ -42,7 +44,10 @@ Security problems are reported privately; see [SECURITY.md](SECURITY.md).
 
 ## Branches, commits and pull requests
 
-- Branch names: `<type>/<issue>-<short-name>`, for example `chore/8-repository-files`.
+- Branch names: `<type>/<issue>-<short-name>` with one of the commit types below and a
+  short name of lower-case letters, digits and single hyphens, for example
+  `chore/8-repository-files`. For an issue of another Clouddecks repository the
+  repository's name comes first: `ci/clouddecks-22-shared-gates`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
   `type(scope): subject`, with a subject of at most 72 characters and a body that
   explains why. The types are `feat`, `fix`, `docs`, `chore`, `ci`, `test`, `refactor`,
@@ -55,9 +60,16 @@ Security problems are reported privately; see [SECURITY.md](SECURITY.md).
 - Commits carry your GitHub noreply address, never a private or work address: a public
   history cannot be taken back. GitHub shows the address under Settings, Emails, "Keep my
   email addresses private". CI refuses a commit with another address.
-- A pull request has the type and area labels and the milestone of its step, and names
-  the step in its body: `Closes #N` when it finishes the step, `Refs #N` when it does
-  not.
+- A pull request names its step in its body, on a line that holds nothing else:
+  `Closes #N` when it finishes the step, `Refs #N` when it does not, and
+  `Closes SrZafkiell/clouddecks#N` for an issue of another repository. It has one type
+  label, and the area label and the milestone of its step. Its template lists the
+  [definition of done](#definition-of-done) as boxes to tick. CI checks all of this, and
+  that the issue exists. The maintainer sets the labels and the milestone of a pull
+  request from a fork.
+- Words such as `fixes #N` close an issue when the pull request is merged: in its body,
+  in its title and in a commit message, also inside code or a comment. Use them only for
+  an issue that a `Closes` line names.
 - Everything written to the repositories is plain ASCII: code, comments, documentation,
   commit messages and pull request text. CI checks it.
 
@@ -100,6 +112,10 @@ A step is done when its "Done when" holds and:
 - an ADR is written if a decision was made;
 - the threat model and docs/RISKS.md are updated if a trust boundary or a risk changed;
 - the published results are updated if a measured number changed.
+
+The pull request template repeats these lines as boxes, with one more for the rule
+about real account data. Tick each one that is true of the pull request: CI refuses a
+pull request with a line missing or not ticked.
 
 ## License
 

@@ -6,7 +6,9 @@ import sys
 import tempfile
 import unittest
 
+import check_shared
 from run import GATES
+from test_gateapi import FakeApi
 from testlib import GateTest
 
 RUN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "run.py")
@@ -36,6 +38,10 @@ class RunTest(GateTest):
     def test_every_gate_passes_on_a_clean_repository(self):
         self.repo.add("README.md", "# Title\n\nSee [the notes](docs/notes.md).\n")
         self.repo.add("docs/notes.md", "# Notes\n")
+        # The files every repository shares, as this repository has them: in another
+        # repository they must pass every gate too, so they cannot lean on a file of this one.
+        for path, data in check_shared.originals().items():
+            self.repo.add(path, data)
         self.repo.commit()
         for gate in GATES:
             done = self.run_gate(gate)
@@ -79,6 +85,66 @@ class RunTest(GateTest):
                 done = self.run_gate(gate, env=env)
                 self.assertEqual(done.returncode, 2, (gate, done.stdout + done.stderr))
                 self.assertIn("::error::The gate could not run:", done.stdout)
+
+    def form_run(self, api: FakeApi, pull: dict, **env):
+        """Runs the form gate for pull request 5 of octo/tool, which the API shows as pull."""
+        base = self.repo.commit()
+        payload = {"pull_request": {"number": 5, "base": {"sha": base, "repo": {"full_name": "octo/tool"}},
+                                    "head": {"sha": base}}}
+        api.give("/repos/octo/tool/pulls/5", body={
+            "number": 5, "title": "feat: read a deck file", "html_url": "https://github.com/octo/tool/pull/5",
+            "base": {"repo": {"full_name": "octo/tool"}}, **pull})
+        settings = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request", "GITHUB_API_URL": api.url,
+                    "GITHUB_EVENT_PATH": self.event_file(payload), "GITHUB_TOKEN": "made-up-token"}
+        settings.update(env)
+        return self.run_gate("form", env=settings)
+
+    def test_the_form_gate_asks_github_for_the_pull_request_and_its_issues(self):
+        api = FakeApi()
+        self.addCleanup(api.close)
+        api.give("/repos/octo/tool/issues/12", body={
+            "number": 12, "state": "open", "labels": [{"name": "area:deck-files"}], "milestone": {"title": "M02"}})
+        # The body as GitHub shows it: the word that closes is marked, the issue is a link.
+        shown = ('<p dir="auto">Why.</p><p dir="auto"><span class="issue-keyword tooltipped tooltipped-se" '
+                 'aria-label="This pull request closes issue #12.">Closes</span> <a class="issue-link js-issue-link" '
+                 'data-url="https://github.com/octo/tool/issues/12" data-hovercard-type="issue" '
+                 'href="https://github.com/octo/tool/issues/12">#12</a></p>')
+        pull = {"body": "Why.\r\n\r\nCloses #12\r\n", "body_html": shown, "user": {"login": "octocat"},
+                "milestone": {"title": "M02"}, "labels": [{"name": "type:feature"}, {"name": "area:deck-files"}],
+                "head": {"ref": "feat/12-deck-parser", "repo": {"full_name": "octo/tool"}}}
+        done = self.form_run(api, pull)
+        self.assertEqual((done.returncode, done.stderr), (0, ""), done.stdout)
+        self.assertIn("pull request #5 names its step", done.stdout)
+        self.assertEqual(api.paths(), ["/repos/octo/tool/pulls/5", "/repos/octo/tool/issues/12"])
+        self.assertEqual({headers["authorization"] for _, _, headers in api.asked}, {"Bearer made-up-token"})
+        # The pull request is asked for together with its body as GitHub renders it.
+        self.assertEqual([headers["accept"] for _, _, headers in api.asked],
+                         ["application/vnd.github.full+json", "application/vnd.github+json"])
+
+    def test_the_form_gate_lists_what_is_wrong(self):
+        api = FakeApi()
+        self.addCleanup(api.close)
+        pull = {"body": "Closes #13\n", "body_html": '<p dir="auto">Closes #13</p>', "user": {"login": "octocat"},
+                "labels": [{"name": "type:feature"}],
+                "head": {"ref": "feat/13-deck-parser", "repo": {"full_name": "octo/tool"}}}
+        done = self.form_run(api, pull)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        for fragment in ("no area: label", "no milestone", "#13 does not exist, or is not public",
+                         "::error title=Pull request form::Pull request form: 3 problems."):
+            self.assertIn(fragment, done.stdout)
+        self.assertNotIn("made-up-token", done.stdout + done.stderr)
+
+    def test_the_form_gate_cannot_pass_without_github(self):
+        api = FakeApi()
+        self.addCleanup(api.close)
+        done = self.form_run(api, {}, GITHUB_TOKEN="")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("no token", done.stdout)
+        self.assertEqual(api.asked, [])
+        done = self.form_run(api, {}, GITHUB_API_URL="http://api.example.com")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("not a plain https address", done.stdout)
+        self.assertEqual(api.asked, [])
 
     def test_wrong_settings_give_exit_code_2(self):
         self.repo.add(".github/gates.toml", "[commit]\nemails = []\n")

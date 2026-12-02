@@ -128,6 +128,17 @@ class Event:
         return self._pr("head", "ref")
 
     @property
+    def number(self) -> int:
+        """The number of the pull request; 0 when the event names none."""
+        value = (self.pull_request or {}).get("number")
+        return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0
+
+    @property
+    def repository(self) -> str:
+        """The repository the pull request would be merged into, as owner/name."""
+        return self._pr("base", "repo", "full_name")
+
+    @property
     def by_dependabot(self) -> bool:
         """True for a pull request that Dependabot opened. GitHub sets the author."""
         return self.author == DEPENDABOT
