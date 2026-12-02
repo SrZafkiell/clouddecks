@@ -24,7 +24,8 @@ version of every tool.
 - On every pull request, and again when its title or body is edited.
 - The form check alone also runs again when a label or the milestone of a pull request
   changes. It is a workflow of its own for that reason: a label changes nothing that the
-  other gates read.
+  other gates read. Its runs are never cancelled: see
+  [the form of a pull request](#the-form-of-a-pull-request).
 - On `main` after every merge, once a week and by hand. The weekly run catches what
   changes without a commit, such as a vulnerability published for an action in use.
 
@@ -225,6 +226,13 @@ closing word whose link it cannot read stops it, and each line that names a step
 against what GitHub shows. If the markup changes, every pull request fails with a
 finding; none passes without being read.
 
+Labels and a milestone often arrive in the same second, each with a run of its own. For
+a required check GitHub takes the result of the newest run. A concurrency group that
+cancels does not always keep the newest: an older run can survive, the newest is left
+cancelled, and the pull request is blocked although the check passed. The workflow
+therefore has no such group, and every run finishes. Each one reads the pull request as
+it is at that moment, so the newest run always tells the present state.
+
 A pull request from a fork is not held to the branch rule, because its branch cannot be
 renamed without opening the pull request again. Its step is the first issue it closes,
 or else the first it names. The maintainer sets its labels and its milestone.
@@ -380,9 +388,10 @@ action not pinned to a full commit SHA.
 - An issue that someone links to a pull request by hand, in the side bar, is closed at
   the merge and appears in no text. Only someone who can write to the repository can do
   that, and the form check does not see it.
-- Running an old run of the form check again can cancel a newer one that is still
-  running. The pull request is then blocked until the check runs once more; it never
-  passes that way.
+- The other gates do run in a group that cancels, so that a new push stops the runs of
+  the commit before it. When the title or the body is edited several times within a
+  second, the newest of their runs can be the one that is cancelled. The pull request is
+  then blocked until that run is started again; it never passes that way.
 - The workflows of a first-time contributor wait for the maintainer's approval. Until a
   waiting run is approved, the result of an earlier run stands.
 - An issue form is checked by GitHub only when someone opens it. A form that is wrong
