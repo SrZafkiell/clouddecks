@@ -1,0 +1,51 @@
+name: Decision (ADR)
+description: A decision about the architecture that should be made and recorded.
+labels: ["type:adr"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The decision records of every Clouddecks repository are kept in one place, the
+        docs/adr folder of the home repository:
+        https://github.com/SrZafkiell/clouddecks/tree/main/docs/adr
+
+        This issue asks for a decision. The record is written when the decision is made,
+        from the template in that folder.
+
+        Never paste data of a real account: no account ID, access key, instance ID, host
+        name, IP address or ARN. CONTRIBUTING.md lists the examples to use instead.
+  - type: textarea
+    id: decision
+    attributes:
+      label: The decision to make
+      description: The question, put so that the answer is a choice.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What makes the decision necessary now, and what it has to respect.
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: The choices you know, each with what speaks for it and against it.
+    validations:
+      required: false
+  - type: textarea
+    id: affects
+    attributes:
+      label: What does it affect?
+      description: The code, the documents and the people that the choice changes.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: This issue holds no data of a real account.
+          required: true

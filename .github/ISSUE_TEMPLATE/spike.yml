@@ -1,0 +1,55 @@
+name: Spike
+description: A time-boxed investigation that ends with an answer, not with a feature.
+labels: ["type:spike"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A spike answers one question in a fixed time and ends with a written report. What
+        it builds on the way is thrown away or kept as evidence, never shipped.
+
+        Never paste data of a real account: no account ID, access key, instance ID, host
+        name, IP address or ARN. CONTRIBUTING.md lists the examples to use instead.
+  - type: textarea
+    id: question
+    attributes:
+      label: The question
+      description: What must be known, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: depends
+    attributes:
+      label: What depends on the answer?
+      description: The decision or the step that waits for it.
+    validations:
+      required: true
+  - type: input
+    id: time-box
+    attributes:
+      label: Time box
+      description: How long the investigation may take before it stops with what it has.
+      placeholder: 2 days
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: What the report must hold, such as the measurements, the comparison and a recommendation.
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What the spike will not try to answer.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: This issue holds no data of a real account.
+          required: true
