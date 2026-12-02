@@ -5,7 +5,9 @@
 #
 # A new release waits seven days before it is proposed: a release that is broken, or that
 # someone published after taking over a project, has time to be noticed. A fix for a
-# known vulnerability does not wait.
+# known vulnerability does not wait. Dependabot cannot tell the day of a release for an
+# image on ghcr.io and proposes it at once: for gitleaks, gosec, ruff and zizmor the
+# maintainer looks at the day of the release before merging.
 version: 2
 
 updates:
@@ -44,9 +46,13 @@ updates:
       prefix: "build(deps)"
     labels: ["type:ci", "area:foundation"]
 
-  # govulncheck, pinned by a go.mod with its go.sum.
+  # govulncheck, pinned by a go.mod with its go.sum. The go.mod names it with a tool line,
+  # so Go marks every module it is built from as indirect, govulncheck's own included.
+  # Dependabot follows only direct ones unless it is told otherwise.
   - package-ecosystem: "gomod"
     directory: "/.github/actions/govulncheck"
+    allow:
+      - dependency-type: "all"
     schedule:
       interval: "weekly"
       day: "monday"

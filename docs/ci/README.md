@@ -350,6 +350,9 @@ window, the commit hooks and the pins of the shared workflows.
 
 - A new release waits seven days before it is proposed. A release that is broken, or
   that someone published after taking over a project, has that long to be noticed.
+  Dependabot cannot tell the day of a release for an image on ghcr.io, and proposes such
+  a release at once: for gitleaks, gosec, ruff and zizmor the maintainer looks at the
+  day of the release before merging.
 - A fix for a known vulnerability does not wait: Dependabot opens a pull request for it
   as soon as GitHub knows the advisory.
 - Its pull requests carry a type label and an area label and pass the same gates as any
