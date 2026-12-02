@@ -51,7 +51,12 @@ class TempRepo(Repo):
             data = data.encode("utf-8")
         oid = "1" * 40 if mode == "160000" else self.run("hash-object", "-w", "--stdin", stdin=data)
         self.run("update-index", "--add", "--cacheinfo", f"{mode},{oid},{path}")
-        self._tracked, self._blobs, self._binary = None, {}, None
+        self.forget()
+
+    def remove(self, path: str) -> None:
+        """Takes a path out of the index."""
+        self.run("update-index", "--force-remove", path)
+        self.forget()
 
     def commit(self, message: bytes | str = "chore: a commit\n\nIt says why.\n", email: str | None = None) -> str:
         """Commits the index with exactly this message and returns the commit's SHA."""
@@ -59,7 +64,18 @@ class TempRepo(Repo):
             message = message.encode("utf-8")
         identity = ["-c", f"user.email={email}"] if email else []
         self.run(*identity, "commit", "-q", "--allow-empty", "--cleanup=verbatim", "-F", "-", stdin=message)
+        self.forget()
         return self.run("rev-parse", "HEAD")
+
+    def raw_commit(self, message: bytes, parents: list[str]) -> str:
+        """Writes a commit object with exactly these message bytes, as a crafted push could,
+        and returns its SHA. The current index is its tree."""
+        tree = self.run("write-tree")
+        who = b"Gate Test <gate-test@example.com> 1700000000 +0000"
+        lines = [b"tree " + tree.encode()] + [b"parent " + parent.encode() for parent in parents]
+        raw = b"\n".join([*lines, b"author " + who, b"committer " + who]) + b"\n\n" + message
+        self.forget()
+        return self.run("hash-object", "-t", "commit", "-w", "--stdin", "--literally", stdin=raw)
 
     def close(self) -> None:
         def writable(function, path, _):

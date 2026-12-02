@@ -2,27 +2,40 @@
 import sys
 import unittest
 
-from check_hygiene import DEFAULT_LIMIT_KIB, PATH_LIMIT, PER_FILE, case_collisions, check, path_problems
-from testlib import GateTest
+from check_hygiene import (
+    DEFAULT_LIMIT_KIB,
+    PATH_LIMIT,
+    PER_FILE,
+    SIGNATURES,
+    binary_problem,
+    case_collisions,
+    check,
+    path_problems,
+)
+from testlib import GateTest, pull_request
 
 CR = "\r"
 SPACE = " "
 TAB = "\t"
 OURS = "<" * 7 + " HEAD"
 THEIRS = ">" * 7 + " branch"
+PNG = b"\x89PNG\r\n\x1a\n" + bytes(range(256))
 
 
 class PathTest(unittest.TestCase):
     def test_ordinary_paths_are_fine(self):
         for path in ("README.md", ".github/workflows/gates.yml", "docs/a b.md", "internal/aux2/x.go",
-                     "build/con-figure/y", "x/.hidden", "a-b_c.d/e"):
+                     "build/con-figure/y", "x/.hidden", "a-b_c.d/e", "docs/console.md", "x/com0"):
             self.assertEqual(path_problems(path), [], path)
 
     def test_what_windows_cannot_hold(self):
         for path in ("docs/aux.md", "CON", "x/nul.txt", "x/COM1/y", "lpt9", "x/what?.md", 'x/"q".md',
                      "x/a:b", "x/a|b", "x/a<b>", "x/star*", "x/back\\slash", "x/dot./y", "x/space /y",
-                     "trailing.", "x/bell\x07"):
+                     "trailing.", "x/bell\x07", "docs/aux .md", "CONIN$", "docs/conout$.txt"):
             self.assertEqual(len(path_problems(path)), 1, path)
+
+    def test_a_name_is_printed_escaped(self):
+        self.assertEqual(path_problems("docs/aux." + chr(0xE9)), ["the name 'aux.\\xe9' is reserved on Windows"])
 
     def test_a_path_that_is_too_long(self):
         self.assertEqual(path_problems("d/" * 60 + "x" * (PATH_LIMIT - 120)), [])
@@ -32,6 +45,29 @@ class PathTest(unittest.TestCase):
         self.assertEqual(case_collisions(["a/b.md", "a/c.md", "B.md"]), [])
         self.assertEqual(case_collisions(["README.md", "docs/x", "Readme.md"]), [["README.md", "Readme.md"]])
         self.assertEqual(case_collisions(["Docs/a.md", "docs/b.md"]), [["Docs", "docs"]])
+
+
+class BinaryTest(unittest.TestCase):
+    def test_real_files_of_each_kind(self):
+        for kind, starts in SIGNATURES.items():
+            for start in starts:
+                self.assertIsNone(binary_problem("a/b" + kind.upper(), start + bytes(range(256))), kind)
+        self.assertIsNone(binary_problem("a.bin", bytes(range(256)) * 4))
+        self.assertIsNone(binary_problem("empty.png", b""))
+
+    def test_text_behind_the_word_binary(self):
+        text = b"An account, in a file that the other gates read less closely.\n" * 4
+        self.assertEqual(binary_problem("notes.png", b"\x00" + text),
+                         "declared binary in .gitattributes, but it does not start like a .png file")
+        self.assertEqual(binary_problem("notes.dat", b"\x00" + text),
+                         "declared binary in .gitattributes, but its content is text")
+        self.assertEqual(binary_problem("dir.png/notes", text),
+                         "declared binary in .gitattributes, but its content is text")
+        self.assertEqual(binary_problem("tiny.dat", b"abc"),
+                         "declared binary in .gitattributes, but its content is text")
+        # A real header with text behind it is still mostly text.
+        self.assertEqual(binary_problem("shot.png", b"\x89PNG\r\n\x1a\n" + text * 20),
+                         "declared binary in .gitattributes, but its content is text")
 
 
 class HygieneTest(GateTest):
@@ -92,20 +128,22 @@ class HygieneTest(GateTest):
 
     def test_binary_files(self):
         self.repo.add(".gitattributes", "*.png binary\n")
-        self.repo.add("a.png", b"\x89PNG\r\n\x1a\n\x00  \n\n")
+        self.repo.add("a.png", PNG + b"  \n\n")
         self.repo.add("b.car", b"\x00\x01 \n\n")
         self.assertEqual(self.problems(check),
                          ["b.car: binary content that .gitattributes does not declare as binary"])
 
     def test_what_is_declared_binary_must_be_binary(self):
-        self.repo.add(".gitattributes", "*.png binary\nnotes.md -text\n")
-        self.repo.add("fake.png", "Text that no other gate would read.\n")
+        self.repo.add(".gitattributes", "*.png binary\nnotes.md -text\n*.dat binary\n")
+        self.repo.add("fake.png", b"\x00Text that the other gates would read less closely.\n")
         self.repo.add("notes.md", "# Notes\n")
+        self.repo.add("one-nul.dat", b"\x00" + b"Text behind one NUL byte, which is all git looks for.\n" * 3)
         self.repo.add("empty.png", b"")
-        self.repo.add("real.png", b"\x89PNG\r\n\x1a\n\x00")
+        self.repo.add("real.png", PNG)
         self.assertEqual(sorted(self.problems(check)), [
-            "fake.png: declared binary in .gitattributes, but its content is text",
+            "fake.png: declared binary in .gitattributes, but it does not start like a .png file",
             "notes.md: declared binary in .gitattributes, but its content is text",
+            "one-nul.dat: declared binary in .gitattributes, but its content is text",
         ])
 
     def test_large_files_need_a_place_on_the_list(self):
@@ -152,6 +190,35 @@ class HygieneTest(GateTest):
     def test_a_name_with_a_character_windows_refuses(self):
         self.repo.add("docs/what?.md", "x\n")
         self.assertFound(self.problems(check), "docs/what?.md", "a character Windows does not allow")
+
+    def test_what_a_commit_adds_and_a_later_one_removes(self):
+        base = self.repo.commit()
+        self.repo.add("build/huge.bin", b"\x00" + b"x" * (DEFAULT_LIMIT_KIB * 1024 + 1))
+        self.repo.add("docs/aux.md", "x\n")
+        self.repo.add("docs/messy.md", f"trailing{SPACE}\n")
+        first = self.repo.commit("docs: add\n\nWhy.\n")
+        for path in ("build/huge.bin", "docs/aux.md", "docs/messy.md"):
+            self.repo.remove(path)
+        head = self.repo.commit("docs: remove\n\nWhy.\n")
+        self.assertEqual(self.problems(check), [])  # the tree alone is clean
+        lines = self.problems(check, pull_request(base, head))
+        self.assertEqual(sorted(lines), [
+            f"commit {first[:12]}, build/huge.bin: {DEFAULT_LIMIT_KIB} KiB, more than the limit of "
+            f"{DEFAULT_LIMIT_KIB} KiB",
+            f"commit {first[:12]}, docs/aux.md: the name 'aux.md' is reserved on Windows",
+        ])  # white space in a version that is gone is not held against the pull request
+
+    def test_a_large_file_on_the_list_may_change(self):
+        big = bytes(range(256)) * (DEFAULT_LIMIT_KIB * 4 + 1)
+        self.repo.add(".gitattributes", "*.bin binary\n")
+        self.repo.add(".github/gates.toml", '[hygiene]\nlarge-files = ["big.bin"]\n')
+        self.repo.add("big.bin", big)
+        base = self.repo.commit()
+        self.repo.add("big.bin", big + b"\x01")
+        self.repo.commit("build: first\n\nWhy.\n")
+        self.repo.add("big.bin", big + b"\x02")
+        head = self.repo.commit("build: second\n\nWhy.\n")
+        self.assertEqual(self.problems(check, pull_request(base, head)), [])
 
 
 if __name__ == "__main__":

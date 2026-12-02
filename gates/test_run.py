@@ -71,14 +71,40 @@ class RunTest(GateTest):
         self.assertIn("::error::The gate could not run:", done.stdout)
         self.assertIn("fetch-depth 0", done.stdout)
 
+    def test_an_event_that_cannot_be_trusted_gives_exit_code_2(self):
+        for env in ({"GITHUB_ACTIONS": "true"},
+                    {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request",
+                     "GITHUB_EVENT_PATH": self.event_file({"action": "opened"})}):
+            for gate in GATES:
+                done = self.run_gate(gate, env=env)
+                self.assertEqual(done.returncode, 2, (gate, done.stdout + done.stderr))
+                self.assertIn("::error::The gate could not run:", done.stdout)
+
+    def test_wrong_settings_give_exit_code_2(self):
+        self.repo.add(".github/gates.toml", "[commit]\nemails = []\n")
+        base = self.repo.commit()
+        payload = {"pull_request": {"title": "docs: fine", "body": "", "user": {"login": "octocat"},
+                                    "base": {"sha": base}, "head": {"sha": base, "ref": "docs/1-x"}}}
+        env = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request",
+               "GITHUB_EVENT_PATH": self.event_file(payload)}
+        for gate in ("commits", "hygiene", "real-data"):
+            done = self.run_gate(gate, env=env)
+            self.assertEqual(done.returncode, 2, (gate, done.stdout + done.stderr))
+
     def test_modules_of_the_checked_repository_are_never_imported(self):
-        # A repository under check may hold a file named like a module the gates use.
+        # A repository under check may hold a file named like a module the gates use, and
+        # the environment may point Python at it: -I ignores both.
         with open(os.path.join(self.repo.path, "gatelib.py"), "w", encoding="ascii") as handle:
             handle.write("raise SystemExit(99)\n")
         with open(os.path.join(self.repo.path, "json.py"), "w", encoding="ascii") as handle:
             handle.write("raise SystemExit(98)\n")
-        done = self.run_gate("hygiene")
+        done = self.run_gate("hygiene", env={"PYTHONPATH": self.repo.path})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        # Without -I the planted module would be loaded: the test can fail.
+        clean = {key: value for key, value in os.environ.items() if not key.startswith("GITHUB_")}
+        unsafe = subprocess.run([sys.executable, RUN, "hygiene"], cwd=self.repo.path, capture_output=True,
+                                env=dict(clean, PYTHONPATH=self.repo.path), check=False)
+        self.assertEqual(unsafe.returncode, 98)
 
 
 if __name__ == "__main__":
