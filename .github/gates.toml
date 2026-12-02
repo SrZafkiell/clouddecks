@@ -1,0 +1,6 @@
+# Settings of the shared gates for this repository. docs/ci/README.md explains each one.
+
+[commits]
+# A commit carries a GitHub noreply address, never a private or work address. The second
+# entry is the address of the merge commits GitHub itself makes.
+emails = ["@users.noreply.github.com", "noreply@github.com"]

@@ -1,0 +1,21 @@
+name: Clouddecks gate
+description: >-
+  Runs one of the scripted gates of the Clouddecks home repository (the gates folder) on
+  the checked-out repository. For a pull request the gate also reads its commits and its
+  text, from the event file GitHub writes, so the checkout needs the full history.
+
+inputs:
+  gate:
+    description: "The gate to run: ascii, commits, hygiene, links or real-data."
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The script comes from the same commit as this action. -I keeps Python from taking
+    # anything from the checked-out repository or from the environment.
+    - name: Run the gate
+      shell: bash
+      env:
+        GATE: ${{ inputs.gate }}
+      run: python3 -I "$GITHUB_ACTION_PATH/../../../gates/run.py" "$GATE"

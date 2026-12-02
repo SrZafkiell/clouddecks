@@ -1,0 +1,40 @@
+name: gitleaks
+description: >-
+  Scans the whole history of the checked-out repository for secrets with gitleaks. The
+  checkout needs the full history (fetch-depth 0).
+
+runs:
+  using: composite
+  steps:
+    # gitleaks always honors a .gitleaksignore of the repository it scans, and takes its
+    # rules from the repository's .gitleaks.toml unless it is given others. Either file
+    # would let a pull request silence the scan of its own secrets, so a repository under
+    # this gate carries neither: an exception is made in gitleaks.toml next to this file.
+    - name: Refuse a repository that configures the scan itself
+      shell: bash
+      run: |
+        set -euo pipefail
+        for name in .gitleaksignore .gitleaks.toml; do
+          if [ -e "$name" ] || [ -L "$name" ]; then
+            echo "::error::This repository holds $name. Exceptions for gitleaks are made in the shared configuration of the clouddecks repository, where every repository's review sees them."
+            exit 1
+          fi
+        done
+
+    # The whole history, not only the pull request: a secret stays in a public history
+    # after a later commit removes it. The rules are gitleaks' own, passed explicitly, and
+    # a "gitleaks:allow" comment in a file silences nothing. What is found is printed
+    # redacted. The container has no network and no capabilities, and runs as the
+    # runner's user.
+    - name: Scan the history for secrets
+      shell: bash
+      run: |
+        set -euo pipefail
+        image="$(bash "$GITHUB_ACTION_PATH/../pinned-image.sh" "$GITHUB_ACTION_PATH/Dockerfile")"
+        bash "$GITHUB_ACTION_PATH/../run-tool.sh" \
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+          --user "$(id -u):$(id -g)" --env HOME=/tmp \
+          --volume "$PWD:/repo:ro" --volume "$GITHUB_ACTION_PATH/gitleaks.toml:/gate/gitleaks.toml:ro" \
+          --workdir /repo \
+          "$image" git --no-banner --redact --verbose --exit-code 1 \
+          --config /gate/gitleaks.toml --ignore-gitleaks-allow .

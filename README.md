@@ -45,7 +45,7 @@ AWS configuration files, the same ones the AWS CLI uses.
   with a roadmap ([how to read it](docs/BOARD.md)); every change goes through a pull
   request, in every repository.
 - CI security gates shared by the repositories: secret scanning, CodeQL, govulncheck,
-  dependency review, OpenSSF Scorecard.
+  dependency review, OpenSSF Scorecard ([how the checks work](docs/ci/README.md)).
 - Signed commits; releases with a checksum, a bill of materials and build provenance
   that one command verifies.
 - An architecture decision record for every significant decision, a threat model and a

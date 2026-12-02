@@ -1,6 +1,7 @@
-# Runs the shared gates on every pull request. This repository holds the gates, so it
-# calls them by path: a pull request that changes a gate is checked by the changed gate.
-# The other repositories call them pinned by commit SHA (see gates.yml).
+# Runs the shared gates and this repository's own tests on every pull request. This
+# repository holds the gates, so it calls them with the self-repository form: a pull
+# request that changes a gate is checked by the changed gate. The other repositories call
+# them pinned by commit SHA (see gates.yml).
 name: Pull request
 
 on:
@@ -20,3 +21,9 @@ jobs:
     permissions:
       contents: read
     uses: $/.github/workflows/gates.yml
+
+  self-test:
+    name: Self-test
+    permissions:
+      contents: read
+    uses: $/.github/workflows/self-test.yml

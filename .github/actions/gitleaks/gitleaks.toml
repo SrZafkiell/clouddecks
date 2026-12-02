@@ -1,0 +1,10 @@
+# The rules the gitleaks gate runs with: gitleaks' own default rules, nothing removed.
+#
+# The gate passes this file explicitly. Without that, gitleaks would take its rules from
+# a .gitleaks.toml in the repository under check, and a pull request could bring one that
+# holds no rules at all. An exception that a repository needs is added here, where every
+# repository's review sees it.
+title = "Clouddecks gitleaks gate"
+
+[extend]
+useDefault = true

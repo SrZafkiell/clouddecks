@@ -1,0 +1,18 @@
+# Lint rules for the Python of this repository: the gates and the plan scripts. The rule
+# families are named here, so a new version of ruff does not change what is checked.
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes: unused and undefined names
+    "B",   # bugbear: likely bugs
+    "I",   # import order
+    "UP",  # constructs an older Python needed
+    "SIM", # needless complexity
+    "PLE", # pylint errors
+    "PLW", # pylint warnings
+    "RUF", # ruff's own checks, such as an unused noqa
+]

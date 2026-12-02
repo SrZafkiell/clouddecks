@@ -1,0 +1,30 @@
+name: Embed placeholders
+description: >-
+  Creates the folders that the Go code embeds but the repository does not hold, such as a
+  built front end, each with one placeholder file, so the code compiles for analysis.
+
+inputs:
+  folders:
+    description: The folders, one per line, relative to the repository root.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Create the placeholders
+      shell: bash
+      env:
+        FOLDERS: ${{ inputs.folders }}
+      run: |
+        set -euo pipefail
+        while IFS= read -r dir; do
+          [ -z "$dir" ] && continue
+          case "$dir" in
+            /* | *..*) echo "::error::An embed placeholder must be a folder inside the repository."
+                       exit 1 ;;
+          esac
+          [ -e "$dir" ] && continue
+          mkdir -p -- "$dir"
+          printf 'placeholder for code analysis\n' > "$dir/placeholder.txt"
+        done <<< "$FOLDERS"

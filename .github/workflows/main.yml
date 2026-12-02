@@ -1,0 +1,31 @@
+# Runs the shared gates and this repository's own tests on main: after every merge, once
+# a week, and by hand. The weekly run matters for what changes without a commit: a
+# vulnerability published for an action the workflows use, which zizmor asks GitHub
+# about, or a change in the runner's image.
+name: Main
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1" # Mondays, 05:17 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: main-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: Gates
+    permissions:
+      contents: read
+    uses: $/.github/workflows/gates.yml
+
+  self-test:
+    name: Self-test
+    permissions:
+      contents: read
+    uses: $/.github/workflows/self-test.yml

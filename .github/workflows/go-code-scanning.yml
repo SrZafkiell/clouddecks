@@ -15,11 +15,16 @@
 #         codeql-languages: '["javascript-typescript", "actions"]'
 #         embed-placeholders: frontend/dist
 #         exclude-dirs: spikes
+#         goos: windows
 #
-# CodeQL and gosec report to code scanning, where a ruleset can block the alerts a pull
-# request adds; the alerts already on main are triaged there. govulncheck fails the job
-# when the code calls a function with a known vulnerability. Every action is pinned by
-# commit SHA and every Go tool by version, checked against the Go checksum database.
+# CodeQL reports to code scanning, where a ruleset blocks the alerts a pull request adds.
+# gosec reports there too and fails its job on any finding: one that is not a defect gets
+# a #nosec note with its reason, in the code. govulncheck fails its job when the code
+# calls a function with a known vulnerability.
+#
+# Every action is pinned by commit SHA, the gosec image by digest and govulncheck by a
+# go.mod with its go.sum; the pins of the tools sit next to their actions in
+# .github/actions, loaded from the commit the caller pinned.
 name: Go code scanning
 
 on:
@@ -72,19 +77,9 @@ jobs:
           cache: false
 
       - name: Create the embed placeholders
-        env:
-          EMBED_PLACEHOLDERS: ${{ inputs.embed-placeholders }}
-        run: |
-          set -euo pipefail
-          while IFS= read -r dir; do
-            [ -z "$dir" ] && continue
-            case "$dir" in
-              /* | *..*) echo "::error::An embed placeholder must be a folder inside the repository."; exit 1 ;;
-            esac
-            [ -e "$dir" ] && continue
-            mkdir -p -- "$dir"
-            printf 'placeholder for code scanning\n' > "$dir/placeholder.txt"
-          done <<< "$EMBED_PLACEHOLDERS"
+        uses: $/.github/actions/embed-placeholders
+        with:
+          folders: ${{ inputs.embed-placeholders }}
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
@@ -147,51 +142,30 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-
       - name: Create the embed placeholders
-        env:
-          EMBED_PLACEHOLDERS: ${{ inputs.embed-placeholders }}
-        run: |
-          set -euo pipefail
-          while IFS= read -r dir; do
-            [ -z "$dir" ] && continue
-            case "$dir" in
-              /* | *..*) echo "::error::An embed placeholder must be a folder inside the repository."; exit 1 ;;
-            esac
-            [ -e "$dir" ] && continue
-            mkdir -p -- "$dir"
-            printf 'placeholder for code scanning\n' > "$dir/placeholder.txt"
-          done <<< "$EMBED_PLACEHOLDERS"
+        uses: $/.github/actions/embed-placeholders
+        with:
+          folders: ${{ inputs.embed-placeholders }}
 
-      # The tool is built for the runner itself; it then analyzes the code for GOOS.
-      - name: Install gosec
-        env:
-          GOOS: ""
-        run: go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
+      - name: Scan the Go code
+        id: gosec
+        uses: $/.github/actions/gosec
+        with:
+          exclude-dirs: ${{ inputs.exclude-dirs }}
 
-      # gosec walks folders itself, so a nested module must be excluded by name. Its
-      # findings go to code scanning; the job fails only when gosec itself fails.
-      - name: Run gosec
-        env:
-          EXCLUDE_DIRS: ${{ inputs.exclude-dirs }}
-        run: |
-          set -euo pipefail
-          args=()
-          while IFS= read -r dir; do
-            [ -n "$dir" ] && args+=("-exclude-dir=$dir")
-          done <<< "$EXCLUDE_DIRS"
-          "$(go env GOPATH)/bin/gosec" -no-fail -fmt sarif -out gosec.sarif "${args[@]}" ./...
-
+      # The results go to code scanning whatever they are, so a finding can be read there
+      # with its place in the code; the job then fails on any finding.
       - name: Upload the results
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          sarif_file: gosec.sarif
+          sarif_file: ${{ steps.gosec.outputs.sarif }}
           category: gosec
+
+      - name: Fail on findings
+        if: steps.gosec.outputs.findings == 'true'
+        run: |
+          echo "::error::gosec reported findings: see the log of the scan above, or the code scanning alerts."
+          exit 1
 
   govulncheck:
     name: govulncheck
@@ -214,27 +188,9 @@ jobs:
           cache: false
 
       - name: Create the embed placeholders
-        env:
-          EMBED_PLACEHOLDERS: ${{ inputs.embed-placeholders }}
-        run: |
-          set -euo pipefail
-          while IFS= read -r dir; do
-            [ -z "$dir" ] && continue
-            case "$dir" in
-              /* | *..*) echo "::error::An embed placeholder must be a folder inside the repository."; exit 1 ;;
-            esac
-            [ -e "$dir" ] && continue
-            mkdir -p -- "$dir"
-            printf 'placeholder for code scanning\n' > "$dir/placeholder.txt"
-          done <<< "$EMBED_PLACEHOLDERS"
+        uses: $/.github/actions/embed-placeholders
+        with:
+          folders: ${{ inputs.embed-placeholders }}
 
-      # The tool is built for the runner itself; it then analyzes the code for GOOS.
-      - name: Install govulncheck
-        env:
-          GOOS: ""
-        run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
-
-      # Fails when the code reaches a function with a known vulnerability, in a module it
-      # needs or in the Go standard library of the pinned toolchain.
-      - name: Run govulncheck
-        run: '"$(go env GOPATH)/bin/govulncheck" ./...'
+      - name: Look for calls to vulnerable functions
+        uses: $/.github/actions/govulncheck

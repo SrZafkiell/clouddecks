@@ -1,0 +1,60 @@
+name: gosec
+description: >-
+  Scans the Go module of the checked-out repository with gosec. It prints what it finds,
+  writes it as SARIF and says in an output whether there were findings; the caller
+  uploads the file and then fails the job. The code is analyzed for the GOOS of the job.
+
+inputs:
+  exclude-dirs:
+    description: Folders gosec skips, one per line. It walks folders itself, so a nested module must be named.
+    required: false
+    default: ""
+
+outputs:
+  sarif:
+    description: The path of the SARIF file.
+    value: ${{ steps.scan.outputs.sarif }}
+  findings:
+    description: The word true when gosec found something, false when it did not.
+    value: ${{ steps.scan.outputs.findings }}
+
+runs:
+  using: composite
+  steps:
+    # The container has Go, downloads the modules the code needs, and uses the toolchain
+    # that go.mod pins. It has no capabilities and runs as the runner's user; the checkout
+    # is mounted read-only and the result goes to a folder of its own.
+    - name: Scan the Go code
+      id: scan
+      shell: bash
+      env:
+        EXCLUDE_DIRS: ${{ inputs.exclude-dirs }}
+      run: |
+        set -euo pipefail
+        image="$(bash "$GITHUB_ACTION_PATH/../pinned-image.sh" "$GITHUB_ACTION_PATH/Dockerfile")"
+        out="$RUNNER_TEMP/gosec"
+        mkdir -p "$out"
+        args=()
+        while IFS= read -r dir; do
+          [ -n "$dir" ] && args+=("-exclude-dir=$dir")
+        done <<< "$EXCLUDE_DIRS"
+        status=0
+        bash "$GITHUB_ACTION_PATH/../run-tool.sh" \
+          docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+          --user "$(id -u):$(id -g)" \
+          --env HOME=/tmp --env GOPATH=/tmp/go --env GOCACHE=/tmp/go-cache \
+          --env GOTOOLCHAIN=auto --env GOFLAGS=-buildvcs=false --env GOOS \
+          --volume "$PWD:/repo:ro" --volume "$out:/out" --workdir /repo \
+          --entrypoint /bin/gosec "$image" \
+          -fmt sarif -out /out/gosec.sarif -stdout -verbose text "${args[@]}" ./... || status=$?
+        case "$status" in
+          0) echo "findings=false" >> "$GITHUB_OUTPUT" ;;
+          1) echo "findings=true" >> "$GITHUB_OUTPUT" ;;
+          *) echo "::error::gosec could not run (exit code $status)."
+             exit "$status" ;;
+        esac
+        if [ ! -s "$out/gosec.sarif" ]; then
+          echo "::error::gosec wrote no result file."
+          exit 1
+        fi
+        echo "sarif=$out/gosec.sarif" >> "$GITHUB_OUTPUT"
