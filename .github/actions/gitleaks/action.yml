@@ -1,0 +1,20 @@
+name: gitleaks
+description: >-
+  Scans the whole history of the checked-out repository for secrets with gitleaks. The
+  checkout needs the full history (fetch-depth 0).
+
+runs:
+  using: composite
+  steps:
+    # The whole history, not only the pull request: a secret stays in a public history
+    # after a later commit removes it. What is found is printed redacted. The container
+    # has no network and no capabilities, and runs as the runner's user.
+    - name: Scan the history for secrets
+      shell: bash
+      run: |
+        set -euo pipefail
+        image="$(bash "$GITHUB_ACTION_PATH/../pinned-image.sh" "$GITHUB_ACTION_PATH/Dockerfile")"
+        docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+          --user "$(id -u):$(id -g)" --env HOME=/tmp \
+          --volume "$PWD:/repo:ro" --workdir /repo \
+          "$image" git --no-banner --redact --verbose --exit-code 1 .

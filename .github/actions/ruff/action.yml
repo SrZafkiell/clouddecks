@@ -1,0 +1,28 @@
+name: ruff
+description: >-
+  Lints the Python code of the checked-out repository with ruff, by the rules of the
+  ruff.toml at its root.
+
+inputs:
+  paths:
+    description: The folders and files to lint, separated by spaces.
+    required: false
+    default: "."
+
+runs:
+  using: composite
+  steps:
+    # The container reads the repository and nothing else: no network, no capabilities,
+    # not root, the checkout mounted read-only and no cache written.
+    - name: Lint the Python code
+      shell: bash
+      env:
+        PATHS: ${{ inputs.paths }}
+      run: |
+        set -euo pipefail
+        image="$(bash "$GITHUB_ACTION_PATH/../pinned-image.sh" "$GITHUB_ACTION_PATH/Dockerfile")"
+        read -r -a paths <<< "$PATHS"
+        docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+          --user "$(id -u):$(id -g)" \
+          --volume "$PWD:/repo:ro" --workdir /repo \
+          "$image" check --no-cache --output-format full -- "${paths[@]}"

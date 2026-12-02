@@ -1,0 +1,19 @@
+name: actionlint
+description: >-
+  Lints the GitHub Actions workflows of the checked-out repository with actionlint, which
+  also runs shellcheck and pyflakes on their scripts.
+
+runs:
+  using: composite
+  steps:
+    # The container reads the repository and nothing else: no network, no capabilities,
+    # not root, and the checkout mounted read-only.
+    - name: Lint the workflows
+      shell: bash
+      run: |
+        set -euo pipefail
+        image="$(bash "$GITHUB_ACTION_PATH/../pinned-image.sh" "$GITHUB_ACTION_PATH/Dockerfile")"
+        docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+          --user "$(id -u):$(id -g)" \
+          --volume "$PWD:/repo:ro" --workdir /repo \
+          "$image" -color

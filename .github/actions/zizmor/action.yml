@@ -1,0 +1,23 @@
+name: zizmor
+description: >-
+  Audits the GitHub Actions workflows and actions of the checked-out repository with
+  zizmor, at its strictest setting, and fails on any finding.
+
+runs:
+  using: composite
+  steps:
+    # The token lets zizmor ask GitHub about the actions the workflows use: known
+    # vulnerabilities, and commits that belong to a fork instead of the named repository.
+    # It can only read. The auditor persona reports everything zizmor knows; a finding
+    # that is wrong for a line is silenced on that line, with the reason.
+    - name: Audit the workflows
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        image="$(bash "$GITHUB_ACTION_PATH/../pinned-image.sh" "$GITHUB_ACTION_PATH/Dockerfile")"
+        docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+          --user "$(id -u):$(id -g)" --env GH_TOKEN \
+          --volume "$PWD:/repo:ro" --workdir /repo \
+          "$image" --persona auditor --format plain --cache-dir /tmp/zizmor .
