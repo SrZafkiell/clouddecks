@@ -1,18 +1,24 @@
-# The shared CI gates of every Clouddecks repository (plan step P0-15).
+# The shared gates of every Clouddecks repository. docs/ci/README.md describes each one.
 #
-# A repository calls this workflow on every pull request, pinned by commit SHA:
+# A repository calls this workflow on every pull request, and on main, pinned by commit
+# SHA:
 #
 #   jobs:
 #     gates:
 #       name: Gates
 #       permissions:
 #         contents: read
-#       uses: SrZafkiell/clouddecks/.github/workflows/gates.yml@<commit SHA> # main, <date>
+#       uses: SrZafkiell/clouddecks/.github/workflows/gates.yml@<commit SHA> # <note>
 #
-# Every action is pinned by commit SHA and every container image by digest. Each job may
-# only read the repository. The tools read the files and the history; none of them runs
-# code from the repository. Values from the pull request reach the scripts only through
-# environment variables, and the scripts print them only between stop-commands markers.
+# The logic of each gate lives in this repository: the scripts in the gates folder, and
+# one small action per tool in .github/actions, with the tool's pin next to it. A job
+# loads them with the self-repository form ($/...), which resolves to this repository at
+# the commit the caller pinned, so one SHA fixes the workflow, the scripts and the pins.
+#
+# Every action is pinned by commit SHA and every image by digest. Each job may only read
+# the repository, and no job runs code from it: the tools read files and history. No
+# value from a pull request is expanded into a script: the gates read the event file
+# that GitHub writes, and print what they find between stop-commands markers.
 name: Gates
 
 on:
@@ -34,12 +40,7 @@ jobs:
           persist-credentials: false
 
       - name: Lint the workflows
-        env:
-          IMAGE: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
-        run: >-
-          docker run --rm --network none
-          --volume "$PWD:/repo:ro" --workdir /repo
-          "$IMAGE" -color
+        uses: $/.github/actions/actionlint
 
   zizmor:
     name: zizmor
@@ -53,17 +54,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # The token lets zizmor run its online audits, such as known-vulnerable actions and
-      # impostor commits. It can only read.
       - name: Audit the workflows
-        env:
-          IMAGE: ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
-          GH_TOKEN: ${{ github.token }}
-        run: >-
-          docker run --rm
-          --user "$(id -u):$(id -g)" --env GH_TOKEN
-          --volume "$PWD:/repo:ro" --workdir /repo
-          "$IMAGE" --format plain --cache-dir /tmp/zizmor .
+        uses: $/.github/actions/zizmor
 
   gitleaks:
     name: gitleaks
@@ -78,16 +70,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # The whole history, not only the pull request: a secret stays in a public history
-      # even after a later commit removes it.
       - name: Scan the history for secrets
-        env:
-          IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
-        run: >-
-          docker run --rm --network none
-          --user "$(id -u):$(id -g)" --env HOME=/tmp
-          --volume "$PWD:/repo:ro" --workdir /repo
-          "$IMAGE" git --no-banner --redact --verbose --exit-code 1 .
+        uses: $/.github/actions/gitleaks
 
   ascii:
     name: ASCII
@@ -103,72 +87,9 @@ jobs:
           persist-credentials: false
 
       - name: Files, commit messages and the pull request are plain ASCII
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-        shell: python
-        run: |
-          import os
-          import secrets
-          import subprocess
-          import sys
-
-
-          def git(*args):
-              return subprocess.run(["git", *args], check=True, capture_output=True).stdout
-
-
-          def shown(raw):
-              """The text with every character outside ASCII written as an escape."""
-              if isinstance(raw, bytes):
-                  raw = raw.decode("utf-8", "replace")
-              return raw.encode("ascii", "backslashreplace").decode("ascii")
-
-
-          def bad_lines(text):
-              for number, line in enumerate(text.split("\n"), 1):
-                  if any(ord(c) > 0x7F for c in line):
-                      yield number, line
-
-
-          found = []
-
-          # Tracked files. A file with a NUL byte near its start is binary, as git decides.
-          for name in git("ls-files", "-z").split(b"\0"):
-              if not name or os.path.islink(name) or not os.path.isfile(name):
-                  continue
-              with open(name, "rb") as handle:
-                  data = handle.read()
-              if b"\0" in data[:8000]:
-                  continue
-              for number, line in bad_lines(data.decode("latin-1")):
-                  found.append(f"{shown(name)}:{number}: {shown(line.encode('latin-1'))}")
-
-          # The messages of the pull request's commits.
-          base, head = os.environ.get("BASE_SHA", ""), os.environ.get("HEAD_SHA", "")
-          if base and head:
-              for sha in git("rev-list", f"{base}..{head}").decode().split():
-                  message = git("show", "--no-patch", "--format=%B", sha).decode("latin-1")
-                  for number, line in bad_lines(message):
-                      found.append(f"commit {sha[:12]}, line {number}: {shown(line.encode('latin-1'))}")
-
-          # The pull request's own title and body.
-          for label, variable in (("title", "PR_TITLE"), ("body", "PR_BODY")):
-              for number, line in bad_lines(os.environ.get(variable, "")):
-                  found.append(f"pull request {label}, line {number}: {shown(line)}")
-
-          if not found:
-              print("Everything checked is plain ASCII.")
-              sys.exit(0)
-          token = secrets.token_hex(16)
-          print(f"::stop-commands::{token}")
-          for line in found:
-              print(line)
-          print(f"::{token}::")
-          print(f"::error::{len(found)} line(s) hold characters outside ASCII (listed above as escapes). CONTRIBUTING.md: everything is plain ASCII.")
-          sys.exit(1)
+        uses: $/.github/actions/check
+        with:
+          gate: ascii
 
   commits:
     name: Conventional Commits
@@ -183,74 +104,79 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Commit subjects and the pull request title follow Conventional Commits
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        shell: python
-        run: |
-          import os
-          import re
-          import secrets
-          import subprocess
-          import sys
+      - name: Commit messages and the pull request title follow the convention
+        uses: $/.github/actions/check
+        with:
+          gate: commits
 
-          # The rule of CONTRIBUTING.md: type(scope): subject, at most 72 characters.
-          TYPES = ("feat", "fix", "docs", "chore", "ci", "test", "refactor", "perf", "build", "revert")
-          PATTERN = re.compile(r"(?:%s)(?:\([a-z0-9][a-z0-9-]*\))?!?: \S.*" % "|".join(TYPES))
-          LIMIT = 72
-
-
-          def git(*args):
-              return subprocess.run(["git", *args], check=True, capture_output=True).stdout.decode("utf-8", "replace")
-
-
-          def shown(text):
-              return text.encode("ascii", "backslashreplace").decode("ascii")
-
-
-          def problems(subject):
-              if not PATTERN.fullmatch(subject):
-                  yield "is not 'type(scope): subject' with a type from: " + ", ".join(TYPES)
-              if len(subject) > LIMIT:
-                  yield f"has {len(subject)} characters, more than {LIMIT}"
-
-
-          found = []
-          base, head = os.environ.get("BASE_SHA", ""), os.environ.get("HEAD_SHA", "")
-          if base and head:
-              for sha in git("rev-list", "--no-merges", f"{base}..{head}").split():
-                  subject = git("show", "--no-patch", "--format=%s", sha).strip()
-                  for problem in problems(subject):
-                      found.append(f"commit {sha[:12]}: the subject {problem}: {shown(subject)}")
-          title = os.environ.get("PR_TITLE", "")
-          for problem in problems(title):
-              found.append(f"pull request title {problem}: {shown(title)}")
-
-          if not found:
-              print("Every commit subject and the pull request title follow the convention.")
-              sys.exit(0)
-          token = secrets.token_hex(16)
-          print(f"::stop-commands::{token}")
-          for line in found:
-              print(line)
-          print(f"::{token}::")
-          print(f"::error::{len(found)} problem(s) with commit subjects or the title (listed above). See CONTRIBUTING.md.")
-          sys.exit(1)
-
-  dependency-review:
-    name: Dependency review
+  hygiene:
+    name: File hygiene
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      # Licenses are checked by their own gate (P0-19); this one fails on any known
-      # vulnerability that a pull request adds, whatever its severity.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Paths and file contents are clean
+        uses: $/.github/actions/check
+        with:
+          gate: hygiene
+
+  links:
+    name: Links
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Links inside the repository lead somewhere
+        uses: $/.github/actions/check
+        with:
+          gate: links
+
+  real-data:
+    name: Real data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Nothing looks like data of a real account
+        uses: $/.github/actions/check
+        with:
+          gate: real-data
+
+  dependency-review:
+    name: Dependency review
+    # It compares the two ends of a pull request, so it has nothing to do elsewhere.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # Fails on a known vulnerability of any severity that a pull request adds, in a
+      # dependency of any kind: what ships, what only builds or tests, and what GitHub
+      # cannot place. Licenses have a gate of their own (plan step P0-19).
       - name: Review the dependency changes
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: low
+          fail-on-scopes: runtime, development, unknown
           license-check: false
           comment-summary-in-pr: never

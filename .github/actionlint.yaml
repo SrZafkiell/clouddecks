@@ -1,7 +1,12 @@
 # actionlint 1.7.12 predates GitHub's self-repository syntax ("uses: $/...", July 2026),
-# which zizmor asks for: unlike "./...", it cannot load files written at run time, and
-# GitHub's pinning policy treats it as pinned. Remove this once actionlint knows the syntax.
+# which this repository uses for its own workflows and actions: unlike "./...", it
+# resolves to the commit that is running without a checkout, also when another repository
+# calls the workflow, and GitHub's pinning policy treats it as pinned. zizmor asks for it.
+#
+# Only the two messages about that form are ignored, and only for a "$/" reference.
+# Remove this once actionlint knows the syntax.
 paths:
-  .github/workflows/pull-request.yml:
+  .github/workflows/*.yml:
     ignore:
-      - 'reusable workflow call "\$/\.github/workflows/gates\.yml" at "uses" is not following the format'
+      - 'specifying action "\$/[^"]+" in invalid format because ref is missing'
+      - 'reusable workflow call "\$/[^"]+" at "uses" is not following the format'
