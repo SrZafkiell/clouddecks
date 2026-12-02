@@ -241,6 +241,21 @@ The pins are written in files that an update tool can read. After a change here,
 repository gets a new version tag, the other repositories move their pin to it in a pull
 request of their own, and that pull request runs the changed checks.
 
+## Versions
+
+A version of this repository is a signed tag on `main`, `vMAJOR.MINOR.PATCH`, and it
+versions what the other repositories call: the shared workflows with their gates, actions
+and pins.
+
+- MAJOR: a pull request that passed could now fail (a new gate or a stricter rule), or a
+  workflow changed what its callers must pass.
+- MINOR: something was added that no caller has to react to.
+- PATCH: a fix, or a tool moved to a newer pin.
+
+The other repositories pin the commit a tag names, with the tag in a comment, so the pin
+is a release that a reader can look up and an update tool can follow. Only the owner can
+create or delete a version tag.
+
 ## What merging requires
 
 The `main` branch of each repository has a ruleset: a pull request, signed commits, a
